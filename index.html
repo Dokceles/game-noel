@@ -647,71 +647,70 @@ const audio = (()=>{
 })();
 
 
-/* ================== Musique de Noël (Jingle Bells, domaine public, synthétisée) ================== */
+/* ================== Musique de Noël (Jingle Bells, domaine public) ==================
+   La boucle est synthétisée une fois (OfflineAudioContext) puis jouée par un vrai lecteur <audio> :
+   c'est ce qui marche le mieux sur iPhone/Android (lecture média, même en mode silencieux). */
 const music = (()=>{
-  const N={C3:130.81,F3:174.61,G3:196,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,C6:1046.5};
+  const N={C3:130.81,F3:174.61,G3:196,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
   const mel=[["E5",1],["E5",1],["E5",2],["E5",1],["E5",1],["E5",2],["E5",1],["G5",1],["C5",1.5],["D5",.5],["E5",4],
     ["F5",1],["F5",1],["F5",1.5],["F5",.5],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],["E5",1],["D5",1],["D5",1],["E5",1],["D5",2],["G5",2],
     ["E5",1],["E5",1],["E5",2],["E5",1],["E5",1],["E5",2],["E5",1],["G5",1],["C5",1.5],["D5",.5],["E5",4],
     ["F5",1],["F5",1],["F5",1],["F5",1],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],["G5",1],["G5",1],["F5",1],["D5",1],["C5",4]];
   const bass=["C3","C3","C3","C3","F3","C3","G3","G3","C3","C3","C3","C3","F3","C3","G3","C3"];
-  const BEAT=60/176, LEN=64;
-  let ac=null, master=null, timer=null, nextBar=0, playing=false, noiseBuf=null;
-  function init(a){
-    ac=a; master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
-    noiseBuf=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const BEAT=60/176, DUR=64*BEAT, SR=32000;
+  const el=new Audio(); el.loop=true; el.preload="auto"; el.setAttribute("playsinline",""); el.volume=.7;
+  let ready=null, playing=false;
+
+  function render(){
+    const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!OAC) return Promise.reject();
+    const ac=new OAC(1,Math.ceil(SR*DUR),SR), out=ac.createGain(); out.gain.value=.9; out.connect(ac.destination);
+    const nb=ac.createBuffer(1,SR*.2,SR), nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+    const bell=(f,t,d,v)=>[[1,v],[2.01,v*.35],[3,v*.12]].forEach(([m,g])=>{ const o=ac.createOscillator(),e=ac.createGain(); o.frequency.value=f*m;
+      e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(g,t+.008); e.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(e); e.connect(out); o.start(t); o.stop(t+d+.05); });
+    const pluck=(f,t,d,v)=>{ const o=ac.createOscillator(),e=ac.createGain(),lp=ac.createBiquadFilter(); o.type="triangle"; o.frequency.value=f; lp.type="lowpass"; lp.frequency.value=900;
+      e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(v,t+.01); e.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(lp); lp.connect(e); e.connect(out); o.start(t); o.stop(t+d+.05); };
+    const jingle=(t,v)=>{ const s=ac.createBufferSource(),hp=ac.createBiquadFilter(),e=ac.createGain(); s.buffer=nb; hp.type="highpass"; hp.frequency.value=7000;
+      e.gain.setValueAtTime(v,t); e.gain.exponentialRampToValueAtTime(.0001,t+.12); s.connect(hp); hp.connect(e); e.connect(out); s.start(t); s.stop(t+.15); };
+    let t=0; mel.forEach(([n,b])=>{ bell(N[n],t,Math.max(.5,b*BEAT*1.6),.16); t+=b*BEAT; });
+    bass.forEach((n,i)=>{ const bt=i*4*BEAT; pluck(N[n],bt,BEAT*1.8,.24); pluck(N[n]*1.5,bt+2*BEAT,BEAT*1.6,.15); });
+    for(let i=0;i<128;i++) jingle(i*BEAT/2, i%2?.05:.09);
+    return ac.startRendering().then(buf=>{ el.src=URL.createObjectURL(wav(buf.getChannelData(0))); el.load(); });
   }
-  function bell(f,t,d,v){
-    [[1,v],[2.01,v*.35],[3,v*.12]].forEach(([m,g])=>{
-      const o=ac.createOscillator(), e=ac.createGain(); o.type="sine"; o.frequency.value=f*m;
-      e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(g,t+.008); e.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(e); e.connect(master); o.start(t); o.stop(t+d+.05);
-    });
-  }
-  function pluck(f,t,d,v){
-    const o=ac.createOscillator(), e=ac.createGain(), lp=ac.createBiquadFilter(); o.type="triangle"; o.frequency.value=f;
-    lp.type="lowpass"; lp.frequency.value=900; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(v,t+.01); e.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(lp); lp.connect(e); e.connect(master); o.start(t); o.stop(t+d+.05);
-  }
-  function jingle(t,v){
-    const s=ac.createBufferSource(), hp=ac.createBiquadFilter(), e=ac.createGain(); s.buffer=noiseBuf;
-    hp.type="highpass"; hp.frequency.value=7000; e.gain.setValueAtTime(v,t); e.gain.exponentialRampToValueAtTime(.0001,t+.12);
-    s.connect(hp); hp.connect(e); e.connect(master); s.start(t); s.stop(t+.15);
-  }
-  function scheduleLoop(t0){
-    let t=t0; mel.forEach(([n,b])=>{ bell(N[n],t,Math.max(.5,b*BEAT*1.6),.10); t+=b*BEAT; });
-    bass.forEach((n,i)=>{ const bt=t0+i*4*BEAT; pluck(N[n],bt,BEAT*1.8,.16); pluck(N[n]*1.5,bt+2*BEAT,BEAT*1.6,.10); });
-    for(let i=0;i<LEN*2;i++) jingle(t0+i*BEAT/2, i%2?.035:.06);
-  }
-  function tick(){ if(!playing) return; while(nextBar < ac.currentTime+1){ scheduleLoop(nextBar); nextBar+=LEN*BEAT; } }
+  function wav(d){ const b=new ArrayBuffer(44+d.length*2), v=new DataView(b), w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+    w(0,"RIFF"); v.setUint32(4,36+d.length*2,true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,SR,true); v.setUint32(28,SR*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,d.length*2,true);
+    for(let i=0;i<d.length;i++){ const x=Math.max(-1,Math.min(1,d[i])); v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true); }
+    return new Blob([b],{type:"audio/wav"}); }
+  ready = render().catch(()=>{});
+  el.addEventListener("playing",()=>{ playing=true; updateMusicBtn(); $("#musicHint").classList.remove("show"); });
+  el.addEventListener("pause",()=>{ playing=false; updateMusicBtn(); });
   return {
-    start(a){ if(playing||!a) return; if(!ac) init(a); playing=true; nextBar=ac.currentTime+.15;
-      master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(master.gain.value,ac.currentTime); master.gain.linearRampToValueAtTime(.55,ac.currentTime+1);
-      tick(); timer=setInterval(tick,400); },
-    stop(){ if(!playing) return; playing=false; clearInterval(timer);
-      const g=master.gain, now=ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value,now); g.linearRampToValueAtTime(0,now+.6);
-      // couper les notes déjà programmées
-      const old=master; setTimeout(()=>{ old.disconnect(); },700); master=ac.createGain(); master.gain.value=0; master.connect(ac.destination); },
-    duck(on){ if(!playing) return; const g=master.gain, now=ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value,now); g.linearRampToValueAtTime(on?.15:.55,now+.4); },
+    ready,
+    start(){ if(!el.src) return Promise.reject(); const p=el.play(); return p&&p.catch ? p : Promise.resolve(); },
+    stop(){ el.pause(); },
+    duck(on){ try{ el.volume = on?.25:.7; }catch(e){} },
     get playing(){ return playing; }
   };
 })();
 function updateMusicBtn(){ const b=$("#musicBtn"); b.classList.toggle("off",!state.music); b.classList.toggle("playing",music.playing); b.title=state.music?"Couper la musique":"Lancer la musique de Noël"; }
-$("#musicBtn").onclick=(e)=>{ e.stopPropagation(); audio.unlock(); state.music=!state.music; save(); state.music?music.start(audio.ctx()):music.stop(); if(!state.music) $("#musicHint").classList.remove("show"); updateMusicBtn(); };
-const EVTS=["pointerdown","touchend","click","keydown"];
+try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
+$("#musicBtn").onclick=(e)=>{ e.stopPropagation(); audio.unlock(); state.music=!state.music; save();
+  if(state.music) music.start().catch(()=>{}); else { music.stop(); $("#musicHint").classList.remove("show"); } updateMusicBtn(); };
+const EVTS=["touchend","pointerup","click","keydown"];
 function tryMusic(e){
   if(e && e.target && e.target.closest && e.target.closest("#musicBtn")) return;
-  audio.unlock(); const ac=audio.ctx(); if(!ac) return;
-  const go=()=>{ if(ac.state!=="running") return; if(state.music) music.start(ac); EVTS.forEach(ev=>removeEventListener(ev,tryMusic,true)); $("#musicHint").classList.remove("show"); updateMusicBtn(); };
-  go(); if(ac.state!=="running") ac.resume().then(go).catch(()=>{});
-  updateMusicBtn();
+  audio.unlock();                       // débloque aussi les bruitages (cliquet, carillon)
+  if(!state.music || music.playing) return;
+  music.start().then(()=>EVTS.forEach(ev=>removeEventListener(ev,tryMusic,true))).catch(()=>{});
 }
 EVTS.forEach(ev=>addEventListener(ev,tryMusic,true));
 // Lancement automatique à l'ouverture (si le navigateur l'autorise), sinon au tout premier contact
-window.addEventListener("load",()=>{
-  tryMusic();
-  setTimeout(()=>{ const ac=audio.ctx(); if(state.music && (!ac || ac.state!=="running")) $("#musicHint").classList.add("show"); },600);
+music.ready.then(()=>{
+  if(!state.music) return;
+  music.start().catch(()=>{ $("#musicHint").classList.add("show"); });
+  setTimeout(()=>{ if(state.music && !music.playing) $("#musicHint").classList.add("show"); },900);
 });
+
 
 /* ================== Neige ================== */
 (()=>{
