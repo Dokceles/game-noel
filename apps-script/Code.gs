@@ -13,6 +13,7 @@ const PRIZES = [
   { id: 'sucettes', name: 'Lot de 4 sucettes', total: 30 },
   { id: 'lindor',   name: '2 boules Lindor',   total: 12 }
 ];
+const OPEN_AT = new Date('2026-12-11T15:30:00Z'); // vendredi 11/12/2026 16h30 (Paris)
 const HEAD = ['ID', 'Date', 'Heure', 'Participant', 'Statut', 'Don (€)', 'Lot', 'Lot ID', 'Horodatage'];
 
 /* ---------- Feuille ---------- */
@@ -118,6 +119,7 @@ function doPost(e) {
 }
 
 function spin_(b, admin) {
+  if (!admin && new Date() < OPEN_AT) return { ok: false, error: 'Le tirage ouvre vendredi 11 décembre à 16h30 ⏳' };
   const name = clean_(b.name);
   if (name.length < 2) return { ok: false, error: 'Entre ton nom et prénom.' };
   const don = !!b.don;

@@ -200,6 +200,27 @@ body:not(.api) .remote-only{display:none!important}
 #lockBtn.on{border-color:var(--gold);background:rgba(226,183,90,.2)}
 .win .del{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font-size:14px}
 .win .del:hover{color:#fff;background:rgba(200,16,46,.6)}
+.countdown{width:min(600px,92vw);margin-top:34px;text-align:center;padding:20px 18px 18px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(226,183,90,.4);
+  box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(10px)}
+.countdown[hidden]{display:none}
+.cd-title{font-family:"Great Vibes",cursive;font-size:clamp(26px,6.5vw,34px);color:var(--gold2);line-height:1;margin-bottom:12px}
+.cd-grid{display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1.5vw,12px)}
+.cd-cell{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cd-num{display:block;min-width:clamp(62px,15vw,96px);padding:10px 6px;border-radius:16px;font:800 clamp(34px,8vw,54px)/1 "Playfair Display",serif;
+  color:#3a2a05;background:linear-gradient(180deg,#fff3cf 0%,var(--gold2) 48%,var(--gold) 52%,#c9973a 100%);
+  box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(0,0,0,.15);position:relative;font-variant-numeric:tabular-nums}
+.cd-num::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(58,42,5,.25)}
+.cd-num.flip{animation:flip .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes flip{0%{transform:rotateX(70deg);opacity:.3}100%{transform:none;opacity:1}}
+.cd-lbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cd-sep{font:800 clamp(28px,6vw,44px)/1 "Playfair Display",serif;color:var(--gold2);padding-top:12px;opacity:.7;animation:blinksep 1s steps(1) infinite}
+@keyframes blinksep{50%{opacity:.15}}
+.cd-date{margin-top:14px;font-weight:700;color:var(--ink)}
+.cd-admin{margin-top:6px;font-size:12px;color:var(--gold2)}
+.countdown + .player{margin-top:16px}
+.hub.locked{background:radial-gradient(circle at 35% 30%,#8a8f9c,#5a5f6c 55%,#2e323c);box-shadow:0 0 0 6px #8b7a4a,0 0 0 10px rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.5);font-size:clamp(11px,1.9vw,17px)}
+.btn.locked{background:rgba(255,255,255,.08)!important;color:var(--muted)!important;box-shadow:none!important;border:1px solid var(--line)!important;cursor:not-allowed}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);z-index:70;background:#132c55;border:1px solid var(--line);
   padding:12px 18px;border-radius:14px;font-size:14px;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -269,6 +290,20 @@ body:not(.api) .remote-only{display:none!important}
         <button class="hub" id="spinBtn">TOURNER</button>
       </div>
 
+      <div class="countdown" id="countdown" aria-live="polite">
+        <div class="cd-title">Ouverture du tirage dans</div>
+        <div class="cd-grid">
+          <div class="cd-cell"><span class="cd-num" id="cdD">00</span><span class="cd-lbl">jours</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-cell"><span class="cd-num" id="cdH">00</span><span class="cd-lbl">heures</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-cell"><span class="cd-num" id="cdM">00</span><span class="cd-lbl">minutes</span></div>
+          <span class="cd-sep">:</span>
+          <div class="cd-cell"><span class="cd-num" id="cdS">00</span><span class="cd-lbl">secondes</span></div>
+        </div>
+        <div class="cd-date">🎄 Vendredi 11 décembre · 16h30</div>
+        <div class="cd-admin admin-only">Mode admin : tu peux tester la roue avant l'ouverture.</div>
+      </div>
       <div class="player">
         <div class="field">
           <input id="name" list="members" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
@@ -465,6 +500,7 @@ function norm(s){ return s.trim().replace(/\s+/g," "); }
 function alreadyWon(name){ const k=name.toLocaleLowerCase("fr"); return state.winners.some(w=>w.name.toLocaleLowerCase("fr")===k); }
 async function spin(){
   if(spinning) return;
+  if(!canSpin()){ toast("⏳ Le tirage ouvre vendredi 11 décembre à 16h30"); return; }
   audio.unlock();
   if(totalLeft()<=0){ toast("🎄 Tous les lots ont été distribués !"); return; }
   const name = norm(nameInput.value);
@@ -535,8 +571,34 @@ function closeWinner(){
   nameInput.value = ""; setDon(false); nameInput.focus();
   buildSlices(); renderWheelImage();
 }
+/* ================== Ouverture : vendredi 11 décembre 2026, 16h30 (Paris) ================== */
+const OPEN_AT = Date.parse("2026-12-11T16:30:00+01:00");
+const isOpen = () => Date.now() >= OPEN_AT;
+const canSpin = () => isOpen() || isAdmin();
+let lastCd = {};
+function updateCountdown(){
+  const open = isOpen(), box = $("#countdown");
+  box.hidden = open;
+  if(!open){
+    let t = Math.max(0, Math.floor((OPEN_AT - Date.now())/1000));
+    const v = { D:Math.floor(t/86400), H:Math.floor(t%86400/3600), M:Math.floor(t%3600/60), S:t%60 };
+    for(const k in v){ const el = $("#cd"+k), txt = String(v[k]).padStart(2,"0");
+      if(el.textContent !== txt){ el.textContent = txt; if(lastCd[k]!==undefined){ el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip"); } lastCd[k]=txt; } }
+  }
+  const locked = !canSpin();
+  $("#spinBtn").classList.toggle("locked", locked);
+  $("#spinBtn2").classList.toggle("locked", locked);
+  if(!spinning){
+    $("#spinBtn").textContent = locked ? "🔒 BIENTÔT" : "TOURNER";
+    $("#spinBtn2").textContent = locked ? "⏳ Ouverture vendredi 16h30" : "Tourner la roue";
+    $("#spinBtn").disabled = $("#spinBtn2").disabled = locked;
+  }
+  if(open && wasClosed){ wasClosed = false; confetti.burst(); audio.fanfare && audio.fanfare(); toast("🎄 C'est parti ! La roue est ouverte", 5000); }
+}
+let wasClosed = !isOpen();
 function setBusy(b){
   ["#spinBtn","#spinBtn2","#randomBtn","#undoBtn","#donBtn"].forEach(s=>$(s).disabled=b);
+  if(!b) updateCountdown();
   $("#bulbs").classList.toggle("spin", b);
 }
 /* ================== Rendu panneaux ================== */
@@ -636,6 +698,7 @@ const ADMIN_HASH="babfbdecfa2e714169a88e91b7a0134acd1067edca1409d9eb1ec0410a3137
 async function requireCode(){ if(isAdmin()) return true; state.codeHash=ADMIN_HASH; return codeDialog("check"); }
 function setAdminUI(){
   document.body.classList.toggle("is-admin", isAdmin());
+  if(typeof updateCountdown==="function" && $("#countdown")) setTimeout(updateCountdown,0);
   $("#lockBtn").classList.toggle("on", isAdmin());
   $("#lockBtn").title = isAdmin() ? "Quitter le mode administrateur" : "Espace administrateur";
   const link = $("#sheetLink"); if(state.sheetUrl){ link.href = state.sheetUrl; link.style.display=""; } else link.style.display="none";
@@ -849,6 +912,7 @@ const confetti = (()=>{
 $("#soundBtn").textContent = state.sound?"🔊":"🔇"; updateMusicBtn();
 if(API){ document.body.classList.add("api"); state.stock = Object.fromEntries(DEFAULT_PRIZES.map(p=>[p.id,p.total])); state.winners = []; }
 placeBulbs(); buildSlices(); renderLots(); renderHistory(); renderMembers(); setAdminUI();
+updateCountdown(); setInterval(updateCountdown, 1000);
 if(API){ sync(); setInterval(sync, 12000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) sync(); }); }
 const ro = new ResizeObserver(()=>{ if(canvas.clientWidth && Math.abs(canvas.clientWidth-size)>1) renderWheelImage(); });
 ro.observe(canvas);
