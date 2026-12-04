@@ -292,6 +292,9 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
       <button class="btn btn-ghost" id="closeAdmin">Fermer</button>
     </div>
     <div class="row">
+      <button class="btn btn-ghost" id="codeBtn">🔒 Modifier le code d'export</button>
+    </div>
+    <div class="row">
       <button class="btn btn-red" id="resetBtn">Réinitialiser tout le tirage</button>
     </div>
   </div>
@@ -299,6 +302,13 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
 
 <dialog id="ask"><div class="dlg"><h3 id="askT">Confirmer</h3><p class="sub" id="askM" style="white-space:pre-line;font-size:15px;color:var(--ink)"></p>
   <div class="row"><button class="btn btn-ghost" id="askNo">Annuler</button><button class="btn btn-red" id="askYes">Confirmer</button></div></div></dialog>
+<dialog id="codeDlg"><form class="dlg" id="codeForm" autocomplete="off">
+  <h3 id="codeT">🔒 Code administrateur</h3><p class="sub" id="codeM"></p>
+  <input type="password" id="code1" inputmode="numeric" placeholder="Code" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:4px;outline:none">
+  <input type="password" id="code2" inputmode="numeric" placeholder="Confirmer le code" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:4px;outline:none;margin-top:10px">
+  <p class="note" id="codeErr" style="color:#ff8a98;min-height:18px"></p>
+  <div class="row"><button type="button" class="btn btn-ghost" id="codeNo">Annuler</button><button type="submit" class="btn btn-gold">Valider</button></div>
+</form></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -527,8 +537,41 @@ $("#undoBtn").onclick = async ()=>{
   state.winners.shift(); state.stock[last.prize]++; save();
   renderLots(); renderHistory(); buildSlices(); renderWheelImage(); toast("Dernier tirage annulé");
 };
-$("#csvBtn").onclick = ()=>{
+/* Code administrateur (stocké haché SHA-256, jamais en clair) */
+async function sha(t){ const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode("GAME-noel-2026::"+t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function codeDialog(mode){ // mode: "create" | "check"
+  return new Promise(res=>{
+    const d=$("#codeDlg"), c1=$("#code1"), c2=$("#code2"), err=$("#codeErr");
+    c1.value=c2.value=""; err.textContent="";
+    c2.style.display = mode==="create"?"block":"none";
+    $("#codeT").textContent = mode==="create"?"🔒 Créer ton code administrateur":"🔒 Code administrateur";
+    $("#codeM").textContent = mode==="create"?"Choisis un code (4 caractères minimum). Il sera demandé à chaque export des gagnants. Ne le donne à personne.":"Entre le code pour exporter la liste des gagnants.";
+    const done=v=>{ d.close(); $("#codeForm").onsubmit=null; $("#codeNo").onclick=null; res(v); };
+    $("#codeNo").onclick=()=>done(false); d.oncancel=e=>{ e.preventDefault(); done(false); };
+    $("#codeForm").onsubmit=async e=>{
+      e.preventDefault(); const v=c1.value.trim();
+      if(mode==="create"){
+        if(v.length<4){ err.textContent="4 caractères minimum."; return; }
+        if(v!==c2.value.trim()){ err.textContent="Les deux codes ne correspondent pas."; return; }
+        state.codeHash=await sha(v); save(); toast("🔒 Code enregistré"); done(true);
+      } else {
+        const now=Date.now(); if(state.lockUntil && now<state.lockUntil){ err.textContent=`Trop d'essais. Réessaie dans ${Math.ceil((state.lockUntil-now)/1000)} s.`; return; }
+        if(await sha(v)===state.codeHash){ state.fails=0; save(); done(true); }
+        else { state.fails=(state.fails||0)+1; if(state.fails>=3){ state.lockUntil=now+60000; state.fails=0; } save(); err.textContent="Code incorrect."; c1.select(); }
+      }
+    };
+    d.showModal(); setTimeout(()=>c1.focus(),50);
+  });
+}
+async function requireCode(){ return state.codeHash ? codeDialog("check") : codeDialog("create"); }
+$("#codeBtn").onclick = async ()=>{
+  if(state.codeHash && !await codeDialog("check")) return;
+  await codeDialog("create");
+};
+
+$("#csvBtn").onclick = async ()=>{
   if(!state.winners.length){ toast("Aucun gagnant à exporter"); return; }
+  if(!await requireCode()) return;
   const rows=[["N°","Adhérent","Lot","Date","Heure"]];
   [...state.winners].reverse().forEach((w,i)=>{ const d=new Date(w.at); rows.push([i+1,w.name,P(w.prize).name,d.toLocaleDateString("fr-FR"),d.toLocaleTimeString("fr-FR")]); });
   const csv = "﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
@@ -556,7 +599,7 @@ $("#saveAdmin").onclick = ()=>{
 };
 $("#resetBtn").onclick = async ()=>{
   if(!await ask("Réinitialiser tout le tirage ?","Le stock revient à 100 lots et l'historique des gagnants est effacé.\nLa liste des adhérents est conservée.")) return;
-  const members=state.members, sound=state.sound, mus=state.music; state=fresh(); state.members=members; state.sound=sound; state.music=mus; save();
+  const members=state.members, sound=state.sound, mus=state.music; const ch=state.codeHash; state=fresh(); state.members=members; state.sound=sound; state.music=mus; state.codeHash=ch; save();
   renderLots(); renderHistory(); buildSlices(); renderWheelImage(); dlg.close(); toast("Tirage réinitialisé 🎄");
 };
 
