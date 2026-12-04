@@ -189,6 +189,17 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
   box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .5s cubic-bezier(.2,1.3,.4,1)}
 .music-hint.show{transform:translateX(-50%) translateY(0);animation:ring 2.4s infinite}
 @keyframes ring{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 0 rgba(226,183,90,.5)}50%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 10px rgba(226,183,90,0)}}
+body:not(.is-admin) .admin-only{display:none!important}
+body.api .local-only{display:none!important}
+body:not(.api) .remote-only{display:none!important}
+.admin-bar{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px auto 0;padding:10px 16px;max-width:900px;
+  border-radius:14px;background:rgba(226,183,90,.12);border:1px solid rgba(226,183,90,.45);font-size:14px}
+.admin-bar a{color:var(--gold2);font-weight:600}
+.admin-bar #syncInfo{color:var(--muted);font-size:12px}
+.admin-bar button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 12px;font:600 13px Inter;cursor:pointer}
+#lockBtn.on{border-color:var(--gold);background:rgba(226,183,90,.2)}
+.win .del{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font-size:14px}
+.win .del:hover{color:#fff;background:rgba(200,16,46,.6)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);z-index:70;background:#132c55;border:1px solid var(--line);
   padding:12px 18px;border-radius:14px;font-size:14px;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -219,9 +230,17 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
       <button class="icon-btn" id="musicBtn" title="Musique de Noël" aria-label="Musique de Noël">🎵</button>
       <button class="icon-btn" id="soundBtn" title="Son activé / coupé" aria-label="Son">🔊</button>
       <button class="icon-btn" id="fsBtn" title="Plein écran (projection)" aria-label="Plein écran">⛶</button>
-      <button class="icon-btn" id="adminBtn" title="Paramètres du tirage" aria-label="Paramètres">⚙️</button>
+      <button class="icon-btn admin-only" id="adminBtn" title="Paramètres du tirage" aria-label="Paramètres">⚙️</button>
+      <button class="icon-btn" id="lockBtn" title="Espace administrateur" aria-label="Espace administrateur">🔐</button>
     </div>
   </header>
+
+  <div class="admin-bar admin-only" id="adminBar">
+    <span>🔐 <b>Mode administrateur</b></span>
+    <a id="sheetLink" href="#" target="_blank" rel="noopener">📊 Ouvrir la feuille Google</a>
+    <span id="syncInfo"></span>
+    <button type="button" id="logoutBtn">Quitter le mode admin</button>
+  </div>
 
   <section class="hero">
     <div class="script">Joyeux Noël</div>
@@ -255,21 +274,21 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
           <input id="name" list="members" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
           <datalist id="members"></datalist>
         </div>
-        <button class="btn btn-ghost don-toggle" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Non-adhérent · 5 €</button>
-        <button class="btn btn-ghost" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
+        <button class="btn btn-ghost don-toggle admin-only" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Non-adhérent · 5 €</button>
+        <button class="btn btn-ghost admin-only" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
         <button class="btn btn-gold" id="spinBtn2">Tourner la roue</button>
       </div>
-      <p class="hint">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. Tape le nom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
+      <p class="hint"><span class="admin-only">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. </span>Tape ton nom et prénom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
     </section>
 
     <aside class="panel">
       <h2>Les gagnants <em id="winCount">0 tirage</em></h2>
       <div class="history" id="history"></div>
-      <div class="hist-actions">
+      <div class="hist-actions admin-only">
         <button class="btn btn-ghost" id="undoBtn">↶ Annuler le dernier</button>
         <button class="btn btn-ghost" id="csvBtn">⬇ Export CSV</button>
       </div>
-      <p class="dons" id="dons"></p>
+      <p class="dons admin-only" id="dons"></p>
     </aside>
   </main>
 
@@ -294,22 +313,23 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
   <div class="dlg">
     <h3>⚙️ Paramètres du tirage</h3>
     <p class="sub">Tout est enregistré automatiquement sur cet appareil (même après fermeture de la page).</p>
+    <p class="note remote-only" id="sheetNote" style="margin:-8px 0 14px"></p>
     <fieldset>
-      <legend>Stock restant par lot</legend>
+      <legend id="stockLegend">Stock restant par lot</legend>
       <div id="stockEdit"></div>
       <p class="note">Le stock initial : 48 tasses, 10 bonnets, 30 lots de 4 sucettes (10 paquets × 12), 12 lots de 2 boules Lindor (boîte de 25).</p>
     </fieldset>
     <fieldset>
       <legend>Liste des adhérents</legend>
       <textarea id="memberList" placeholder="Un nom par ligne (copier-coller depuis le fichier Excel des adhérents)"></textarea>
-      <label class="chk"><input type="checkbox" id="unique" checked> Un seul lot par adhérent (bloque les doublons)</label>
+      <label class="chk local-only"><input type="checkbox" id="unique" checked> Un seul lot par adhérent (bloque les doublons)</label>
     </fieldset>
     <div class="row">
       <button class="btn btn-gold" id="saveAdmin">Enregistrer</button>
       <button class="btn btn-ghost" id="closeAdmin">Fermer</button>
     </div>
     <div class="row">
-      <button class="btn btn-red" id="resetBtn">Réinitialiser tout le tirage</button>
+      <button class="btn btn-red" id="resetBtn">Effacer le tirage (tout remettre à zéro)</button>
     </div>
   </div>
 </dialog>
@@ -329,7 +349,6 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
 <script>
 (() => {
 "use strict";
-
 /* ================== Données ================== */
 const DEFAULT_PRIZES = [
   { id:"tasse",    name:"Tasse de Noël",        short:"TASSE",    emoji:"☕", total:48, color:"#fbf4e6", alt:"#f1e2c6", text:"#b3122e", img:"assets/tasse.jpg",
@@ -342,7 +361,18 @@ const DEFAULT_PRIZES = [
     desc:"Deux boules Lindor assorties, passionnément fondantes. Le lot le plus rare !" }
 ];
 const KEY = "game-noel-2026-v1";
-
+/* Serveur Google (Apps Script) : les tirages sont enregistrés dans la feuille Google de l'association.
+   Laisser vide = mode local (tout reste dans ce navigateur). */
+const API = "https://script.google.com/macros/s/AKfycbzrKqn8z1mu6XIC7KbqjcHpThJmujypzPrl_h_NgK5abepWz1_9G96nmAyHYZIO0dCxbg/exec";
+let adminCode = null;
+try{ adminCode = sessionStorage.getItem("game-admin") || null; }catch(e){}
+const isAdmin = () => !!adminCode;
+async function api(action, data){
+  const body = Object.assign({ action }, data||{});
+  if(adminCode && !("code" in body)) body.code = adminCode;
+  const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  return r.json();
+}
 let state = load();
 function fresh(){
   return { stock:Object.fromEntries(DEFAULT_PRIZES.map(p=>[p.id,p.total])), winners:[], members:[], unique:true, sound:true, music:true };
@@ -354,13 +384,11 @@ function load(){
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 const P = id => DEFAULT_PRIZES.find(p=>p.id===id);
 const totalLeft = () => DEFAULT_PRIZES.reduce((a,p)=>a+(state.stock[p.id]||0),0);
-
 /* ================== DOM ================== */
 const $ = s => document.querySelector(s);
 const canvas = $("#wheel"), ctx = canvas.getContext("2d");
 const nameInput = $("#name");
 let spinning = false, rotation = 0, slices = [];
-
 /* ================== Roue ================== */
 function buildSlices(){
   // Nombre de parts proportionnel au stock restant (min 1 par lot dispo), entrelacées
@@ -379,7 +407,6 @@ function buildSlices(){
   if(out.length>2 && out[0].id===out[out.length-1].id){ out.push(out.shift()); }
   slices = out;
 }
-
 let wheelImg = null, size = 0, dpr = 1;
 function renderWheelImage(){
   dpr = Math.min(window.devicePixelRatio||1, 2);
@@ -426,7 +453,6 @@ function placeBulbs(){
     b.appendChild(el);
   }
 }
-
 /* ================== Tirage ================== */
 function pickPrize(){
   // Tirage uniforme parmi TOUS les lots restants => pondéré par le stock réel
@@ -437,17 +463,29 @@ function pickPrize(){
 }
 function norm(s){ return s.trim().replace(/\s+/g," "); }
 function alreadyWon(name){ const k=name.toLocaleLowerCase("fr"); return state.winners.some(w=>w.name.toLocaleLowerCase("fr")===k); }
-
-function spin(){
+async function spin(){
   if(spinning) return;
   audio.unlock();
   if(totalLeft()<=0){ toast("🎄 Tous les lots ont été distribués !"); return; }
   const name = norm(nameInput.value);
-  if(!name){ nameInput.classList.remove("shake"); void nameInput.offsetWidth; nameInput.classList.add("shake"); nameInput.focus(); toast("Entre d'abord le nom de l'adhérent·e"); return; }
-  if(state.unique && alreadyWon(name)){ toast(`⚠️ ${name} a déjà gagné un lot`); nameInput.select(); return; }
-
-  const donMode = $("#donBtn").getAttribute("aria-pressed")==="true";
-  const prizeId = pickPrize();
+  if(!name){ nameInput.classList.remove("shake"); void nameInput.offsetWidth; nameInput.classList.add("shake"); nameInput.focus(); toast("Entre d'abord ton nom et prénom"); return; }
+  if((API || state.unique) && alreadyWon(name)){ toast(`⚠️ ${name} a déjà gagné un lot`); nameInput.select(); return; }
+  const donMode = isAdmin() && $("#donBtn").getAttribute("aria-pressed")==="true";
+  let prizeId, pending = null;
+  if(API){
+    spinning = true; setBusy(true); $("#spinBtn").textContent = "…";
+    try{ pending = await api("spin", { name, don: donMode }); }
+    catch(e){ pending = { ok:false, error:"Connexion impossible. Vérifie ta connexion internet et réessaie." }; }
+    $("#spinBtn").textContent = "TOURNER"; spinning = false; setBusy(false);
+    if(!pending || !pending.ok){
+      toast("⚠️ " + ((pending && pending.error) || "Erreur du serveur"), 5000);
+      if(pending && pending.stock){ applyRemote(pending); refreshUI(); }
+      return;
+    }
+    prizeId = pending.prize;
+  } else {
+    prizeId = pickPrize();
+  }
   const idx = slices.map((s,i)=>s.id===prizeId?i:-1).filter(i=>i>=0);
   const target = idx[Math.floor(Math.random()*idx.length)];
   const n = slices.length, seg = Math.PI*2/n;
@@ -459,7 +497,6 @@ function spin(){
   const base = rotation - (rotation % (Math.PI*2));
   final = base + ((final % (Math.PI*2)) + Math.PI*2) % (Math.PI*2) + turns*Math.PI*2;
   if(final - rotation < turns*Math.PI*2 - .01) final += Math.PI*2;
-
   spinning = true; setBusy(true); music.duck(true);
   const start = rotation, delta = final-start, dur = 6200 + Math.random()*1200, t0 = performance.now();
   let lastSeg = Math.floor(((-Math.PI/2 - start) % (Math.PI*2) + Math.PI*4) % (Math.PI*2) / seg);
@@ -470,15 +507,17 @@ function spin(){
     draw();
     const segNow = Math.floor(((-Math.PI/2 - rotation) % (Math.PI*2) + Math.PI*4) % (Math.PI*2) / seg);
     if(segNow!==lastSeg){ lastSeg=segNow; audio.tick(); const p=$("#pointer"); p.classList.remove("tick"); void p.offsetWidth; p.classList.add("tick"); }
-    if(t<1) requestAnimationFrame(frame); else finish(name, prizeId, donMode);
+    if(t<1) requestAnimationFrame(frame); else finish(pending ? pending.name : name, prizeId, donMode, pending);
   }
   requestAnimationFrame(frame);
 }
-
-function finish(name, prizeId, donMode){
+function finish(name, prizeId, donMode, pending){
   rotation = rotation % (Math.PI*2);
-  state.stock[prizeId]--;
-  state.winners.unshift({ name, prize:prizeId, at:new Date().toISOString(), don:donMode });
+  if(pending){ applyRemote(pending); }
+  else {
+    state.stock[prizeId]--;
+    state.winners.unshift({ name, prize:prizeId, at:new Date().toISOString(), don:donMode });
+  }
   save();
   const p = P(prizeId);
   $("#wTitle").textContent = name;
@@ -500,7 +539,6 @@ function setBusy(b){
   ["#spinBtn","#spinBtn2","#randomBtn","#undoBtn","#donBtn"].forEach(s=>$(s).disabled=b);
   $("#bulbs").classList.toggle("spin", b);
 }
-
 /* ================== Rendu panneaux ================== */
 function renderLots(flashId){
   $("#lots").innerHTML = DEFAULT_PRIZES.map(p=>{
@@ -520,8 +558,8 @@ function renderHistory(){
   const w = state.winners;
   $("#winCount").textContent = `${w.length} tirage${w.length>1?"s":""}`;
   $("#history").innerHTML = w.length ? w.map((x,i)=>{
-    const p=P(x.prize), t=new Date(x.at);
-    return `<div class="win"><span class="n">${w.length-i}</span><div><b>${esc(x.name)}${x.don?'<span class="tag-don">DON 5 €</span>':''}</b><small>${p.name} · ${t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></div><span class="e">${p.emoji}</span></div>`;
+    const p=P(x.prize)||DEFAULT_PRIZES[0], t=new Date(x.at);
+    return `<div class="win"><span class="n">${w.length-i}</span><div><b>${esc(x.name)}${x.don?'<span class="tag-don">DON 5 €</span>':''}</b><small>${p.name} · ${t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></div><span class="e">${p.emoji}</span>${isAdmin()?`<button class="del" data-del="${i}" title="Supprimer ce gagnant (le lot revient dans le stock)" aria-label="Supprimer">✕</button>`:""}</div>`;
   }).join("") : `<div class="empty">🎁<br>Aucun gagnant pour l'instant.<br>Que la magie de Noël opère !</div>`;
   $("#undoBtn").disabled = !w.length || spinning;
   const nd = w.filter(x=>x.don).length;
@@ -530,7 +568,6 @@ function renderHistory(){
 function renderMembers(){
   $("#members").innerHTML = state.members.map(m=>`<option value="${esc(m)}">`).join("");
 }
-
 /* ================== Actions ================== */
 $("#spinBtn").onclick = spin; $("#spinBtn2").onclick = spin;
 $("#nextBtn").onclick = closeWinner;
@@ -551,11 +588,20 @@ $("#randomBtn").onclick = ()=>{
     if(++k>=steps){ clearInterval(iv); nameInput.focus(); }
   },70);
 };
+$("#history").addEventListener("click", async e=>{
+  const b = e.target.closest("[data-del]"); if(!b || !isAdmin() || spinning) return;
+  const w = state.winners[+b.dataset.del]; if(!w) return;
+  if(!await ask("Supprimer ce gagnant ?", `${w.name} — ${P(w.prize).name}\nLe lot revient dans le stock et la personne pourra rejouer.`)) return;
+  if(API){ const r = await safeApi("remove", { id:w.id }); if(!r) return; applyRemote(r); }
+  else { state.winners.splice(+b.dataset.del,1); state.stock[w.prize]++; }
+  save(); refreshUI(); toast("Gagnant supprimé");
+});
 $("#undoBtn").onclick = async ()=>{
   const last = state.winners[0]; if(!last) return;
   if(!await ask("Annuler le dernier tirage ?", `${last.name} — ${P(last.prize).name}\nLe lot est remis dans le stock.`)) return;
-  state.winners.shift(); state.stock[last.prize]++; save();
-  renderLots(); renderHistory(); buildSlices(); renderWheelImage(); toast("Dernier tirage annulé");
+  if(API){ const r = await safeApi("undo"); if(!r) return; applyRemote(r); }
+  else { state.winners.shift(); state.stock[last.prize]++; }
+  save(); refreshUI(); toast("Dernier tirage annulé");
 };
 /* Code administrateur (stocké haché SHA-256, jamais en clair) */
 async function sha(t){ const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode("GAME-noel-2026::"+t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
@@ -565,7 +611,7 @@ function codeDialog(mode){ // mode: "create" | "check"
     c1.value=c2.value=""; err.textContent="";
     c2.style.display = mode==="create"?"block":"none";
     $("#codeT").textContent = mode==="create"?"🔒 Créer ton code administrateur":"🔒 Code administrateur";
-    $("#codeM").textContent = mode==="create"?"Choisis un code (4 caractères minimum). Il sera demandé à chaque export des gagnants. Ne le donne à personne.":"Entre le code pour exporter la liste des gagnants.";
+    $("#codeM").textContent = mode==="create"?"Choisis un code (4 caractères minimum).":"Entre ton code administrateur pour gérer le tirage (export, annulation, remise à zéro, paramètres).";
     const done=v=>{ d.close(); $("#codeForm").onsubmit=null; $("#codeNo").onclick=null; res(v); };
     $("#codeNo").onclick=()=>done(false); d.oncancel=e=>{ e.preventDefault(); done(false); };
     $("#codeForm").onsubmit=async e=>{
@@ -576,7 +622,10 @@ function codeDialog(mode){ // mode: "create" | "check"
         state.codeHash=await sha(v); save(); toast("🔒 Code enregistré"); done(true);
       } else {
         const now=Date.now(); if(state.lockUntil && now<state.lockUntil){ err.textContent=`Trop d'essais. Réessaie dans ${Math.ceil((state.lockUntil-now)/1000)} s.`; return; }
-        if(await sha(v)===state.codeHash){ state.fails=0; save(); done(true); }
+        let good = false;
+        if(API){ err.textContent="Vérification…"; try{ const r = await api("login",{ code:v }); good = !!(r && r.ok); if(good){ adminCode=v; applyRemote(r); } }catch(x){ err.textContent="Connexion impossible."; return; } }
+        else good = (await sha(v)===state.codeHash);
+        if(good){ adminCode=v; state.fails=0; save(); done(true); }
         else { state.fails=(state.fails||0)+1; if(state.fails>=3){ state.lockUntil=now+60000; state.fails=0; } save(); err.textContent="Code incorrect."; c1.select(); }
       }
     };
@@ -584,8 +633,45 @@ function codeDialog(mode){ // mode: "create" | "check"
   });
 }
 const ADMIN_HASH="babfbdecfa2e714169a88e91b7a0134acd1067edca1409d9eb1ec0410a313779";
-async function requireCode(){ state.codeHash=ADMIN_HASH; return codeDialog("check"); }
-
+async function requireCode(){ if(isAdmin()) return true; state.codeHash=ADMIN_HASH; return codeDialog("check"); }
+function setAdminUI(){
+  document.body.classList.toggle("is-admin", isAdmin());
+  $("#lockBtn").classList.toggle("on", isAdmin());
+  $("#lockBtn").title = isAdmin() ? "Quitter le mode administrateur" : "Espace administrateur";
+  const link = $("#sheetLink"); if(state.sheetUrl){ link.href = state.sheetUrl; link.style.display=""; } else link.style.display="none";
+  try{ isAdmin() ? sessionStorage.setItem("game-admin", adminCode) : sessionStorage.removeItem("game-admin"); }catch(e){}
+  refreshUI();
+}
+async function login(){ if(await requireCode()){ setAdminUI(); toast("🔐 Mode administrateur activé"); } else { adminCode=null; } }
+function logout(){ adminCode=null; if(API) state.members = []; setDon(false); setAdminUI(); toast("Mode administrateur fermé"); }
+$("#lockBtn").onclick = ()=> isAdmin() ? logout() : login();
+$("#logoutBtn").onclick = logout;
+async function safeApi(action, data){
+  try{ const r = await api(action, data); if(r && r.ok) return r; toast("⚠️ " + ((r && r.error) || "Erreur du serveur"), 5000); if(r && /code/i.test(r.error||"")) logout(); }
+  catch(e){ toast("⚠️ Connexion au serveur impossible", 5000); }
+  return null;
+}
+function applyRemote(r){
+  if(!r || !r.ok) return;
+  if(r.totals) DEFAULT_PRIZES.forEach(p=>{ if(r.totals[p.id]!=null) p.total = r.totals[p.id]; });
+  if(r.stock) state.stock = r.stock;
+  if(r.winners) state.winners = r.winners;
+  if(r.members) state.members = r.members;
+  if(r.sheetUrl) state.sheetUrl = r.sheetUrl;
+  state.membersRequired = !!r.membersRequired;
+  lastSync = new Date();
+}
+let lastSync = null;
+function refreshUI(){
+  renderLots(); renderHistory(); renderMembers();
+  if(!spinning && !$("#overlay").classList.contains("show")){ buildSlices(); renderWheelImage(); }
+  if(lastSync) $("#syncInfo").textContent = "☁️ Synchronisé à " + lastSync.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const link = $("#sheetLink"); if(state.sheetUrl){ link.href = state.sheetUrl; link.style.display=""; } else link.style.display="none";
+}
+async function sync(){
+  if(!API || spinning || $("#overlay").classList.contains("show")) return;
+  try{ const r = await api("state"); if(r && r.ok){ applyRemote(r); refreshUI(); } else if(r && /code/i.test(r.error||"") && isAdmin()){ logout(); } }catch(e){}
+}
 $("#csvBtn").onclick = async ()=>{
   if(!state.winners.length){ toast("Aucun gagnant à exporter"); return; }
   if(!await requireCode()) return;
@@ -598,34 +684,45 @@ $("#csvBtn").onclick = async ()=>{
 };
 $("#fsBtn").onclick = ()=>{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(()=>{}); };
 $("#soundBtn").onclick = ()=>{ state.sound=!state.sound; save(); $("#soundBtn").textContent = state.sound?"🔊":"🔇"; };
-
 /* Admin */
 const dlg = $("#admin");
-$("#adminBtn").onclick = ()=>{
-  $("#stockEdit").innerHTML = DEFAULT_PRIZES.map(p=>`<div class="stock-row"><span>${p.emoji} ${p.name} <small style="color:var(--muted)">(initial ${p.total})</small></span><input type="number" min="0" max="999" data-id="${p.id}" value="${state.stock[p.id]}"></div>`).join("");
+$("#adminBtn").onclick = async ()=>{
+  if(!isAdmin()) return;
+  if(API) await sync();
+  $("#stockLegend").textContent = API ? "Stock initial par lot (les gagnés sont déduits automatiquement)" : "Stock restant par lot";
+  $("#sheetNote").innerHTML = state.sheetUrl ? `Tout est enregistré dans ta <a href="${state.sheetUrl}" target="_blank" rel="noopener" style="color:var(--gold2)">feuille Google « Tirages »</a> (onglets Gagnants, Stock, Adhérents, Archives).` : "";
+  $("#stockEdit").innerHTML = DEFAULT_PRIZES.map(p=>`<div class="stock-row"><span>${p.emoji} ${p.name} <small style="color:var(--muted)">(${API?`${state.stock[p.id]} restants`:`initial ${p.total}`})</small></span><input type="number" min="0" max="999" data-id="${p.id}" value="${API?p.total:state.stock[p.id]}"></div>`).join("");
   $("#memberList").value = state.members.join("\n");
   $("#unique").checked = state.unique;
   dlg.showModal();
 };
 $("#closeAdmin").onclick = ()=>dlg.close();
-$("#saveAdmin").onclick = ()=>{
-  document.querySelectorAll("#stockEdit input").forEach(i=>{ state.stock[i.dataset.id] = Math.max(0, parseInt(i.value)||0); });
-  const seen=new Set(); state.members = $("#memberList").value.split(/\r?\n|;|,/).map(norm).filter(m=>m && !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
+$("#saveAdmin").onclick = async ()=>{
+  const seen=new Set(); const members = $("#memberList").value.split(/\r?\n|;/).map(norm).filter(m=>m && !seen.has(m.toLowerCase()) && seen.add(m.toLowerCase()));
+  if(API){
+    const totals = {}; document.querySelectorAll("#stockEdit input").forEach(i=>{ totals[i.dataset.id] = Math.max(0, parseInt(i.value)||0); });
+    $("#saveAdmin").disabled = true;
+    const r1 = await safeApi("stock", { totals }); const r2 = r1 && await safeApi("members", { members });
+    $("#saveAdmin").disabled = false;
+    if(!r2) return; applyRemote(r2);
+  } else {
+    document.querySelectorAll("#stockEdit input").forEach(i=>{ state.stock[i.dataset.id] = Math.max(0, parseInt(i.value)||0); });
+    state.members = members;
+  }
   state.unique = $("#unique").checked; save();
   renderLots(); renderMembers(); buildSlices(); renderWheelImage(); dlg.close();
   toast(`Paramètres enregistrés · ${state.members.length} adhérent${state.members.length>1?"s":""}`);
 };
 $("#resetBtn").onclick = async ()=>{
-  if(!await ask("Réinitialiser tout le tirage ?","Le stock revient à 100 lots et l'historique des gagnants est effacé.\nLa liste des adhérents est conservée.")) return;
+  if(!await ask("Effacer tout le tirage ?", API ? "Tous les gagnants sont effacés et le stock revient au départ.\nUne copie est gardée dans un onglet « Archive » de ta feuille Google.\nLa liste des adhérents est conservée." : "Le stock revient à 100 lots et l'historique des gagnants est effacé.\nLa liste des adhérents est conservée.")) return;
+  if(API){ const r = await safeApi("reset"); if(!r) return; applyRemote(r); save(); refreshUI(); dlg.close(); toast("Tirage effacé 🎄 (copie archivée)"); return; }
   const members=state.members, sound=state.sound, mus=state.music; const ch=state.codeHash; state=fresh(); state.members=members; state.sound=sound; state.music=mus; state.codeHash=ch; save();
   renderLots(); renderHistory(); buildSlices(); renderWheelImage(); dlg.close(); toast("Tirage réinitialisé 🎄");
 };
-
 function ask(title,msg){ return new Promise(res=>{ const d=$("#ask"); $("#askT").textContent=title; $("#askM").textContent=msg;
   const done=v=>{ d.close(); $("#askYes").onclick=$("#askNo").onclick=null; res(v); };
   $("#askYes").onclick=()=>done(true); $("#askNo").onclick=()=>done(false); d.oncancel=()=>done(false); d.showModal(); }); }
-let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
-
+let toastT; function toast(m, ms){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"), ms||2600); }
 /* ================== Audio (Web Audio, aucun fichier) ================== */
 const audio = (()=>{
   let ac=null;
@@ -645,8 +742,6 @@ const audio = (()=>{
     }
   };
 })();
-
-
 /* ================== Musique de Noël (Jingle Bells, domaine public) ==================
    La boucle est synthétisée une fois (OfflineAudioContext) puis jouée par un vrai lecteur <audio> :
    c'est ce qui marche le mieux sur iPhone/Android (lecture média, même en mode silencieux). */
@@ -660,7 +755,6 @@ const music = (()=>{
   const BEAT=60/176, DUR=64*BEAT, SR=32000;
   const el=new Audio(); el.loop=true; el.preload="auto"; el.setAttribute("playsinline",""); el.volume=.7;
   let ready=null, playing=false;
-
   function render(){
     const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!OAC) return Promise.reject();
     const ac=new OAC(1,Math.ceil(SR*DUR),SR), out=ac.createGain(); out.gain.value=.9; out.connect(ac.destination);
@@ -710,8 +804,6 @@ music.ready.then(()=>{
   music.start().catch(()=>{ $("#musicHint").classList.add("show"); });
   setTimeout(()=>{ if(state.music && !music.playing) $("#musicHint").classList.add("show"); },900);
 });
-
-
 /* ================== Neige ================== */
 (()=>{
   const c=$("#snow"), x=c.getContext("2d"); let W,H,flakes=[];
@@ -729,7 +821,6 @@ music.ready.then(()=>{
   }
   addEventListener("resize",resize); resize(); loop();
 })();
-
 /* ================== Confettis ================== */
 const confetti = (()=>{
   const c=$("#confetti"), x=c.getContext("2d"); let parts=[], running=false;
@@ -754,10 +845,11 @@ const confetti = (()=>{
   }
   return {burst};
 })();
-
 /* ================== Init ================== */
 $("#soundBtn").textContent = state.sound?"🔊":"🔇"; updateMusicBtn();
-placeBulbs(); buildSlices(); renderLots(); renderHistory(); renderMembers();
+if(API){ document.body.classList.add("api"); state.stock = Object.fromEntries(DEFAULT_PRIZES.map(p=>[p.id,p.total])); state.winners = []; }
+placeBulbs(); buildSlices(); renderLots(); renderHistory(); renderMembers(); setAdminUI();
+if(API){ sync(); setInterval(sync, 12000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) sync(); }); }
 const ro = new ResizeObserver(()=>{ if(canvas.clientWidth && Math.abs(canvas.clientWidth-size)>1) renderWheelImage(); });
 ro.observe(canvas);
 document.fonts && document.fonts.ready.then(renderWheelImage);
