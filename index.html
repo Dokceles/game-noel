@@ -107,8 +107,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .hub:disabled{cursor:not-allowed;filter:saturate(.6)}
 
 /* Player */
-.player{width:min(560px,92vw);margin-top:34px;display:flex;gap:10px}
-.player .field{flex:1;position:relative}
+.player{width:min(600px,92vw);margin-top:34px;display:flex;flex-wrap:wrap;gap:10px}
+.player .field{flex:1 1 100%;position:relative}
+.player .btn{flex:1 1 auto}
 .player input{width:100%;height:56px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);
   padding:0 18px;font:500 17px Inter;outline:none;transition:.2s}
 .player input::placeholder{color:#8392b4}
@@ -122,6 +123,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .btn-ghost:hover{background:rgba(255,255,255,.14)}
 .btn-red{background:linear-gradient(135deg,var(--red2),var(--red));color:#fff}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+.tarifs{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tarifs span{font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px}
+.t-free{background:rgba(86,212,154,.15);color:#8ff0c2;border:1px solid rgba(86,212,154,.35)}
+.t-don{background:rgba(226,183,90,.15);color:var(--gold2);border:1px solid rgba(226,183,90,.4)}
+.don-toggle[aria-pressed="true"]{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#3a2a05;border-color:transparent}
+.tag-don{display:inline-block;font-size:10px;font-weight:700;background:var(--gold);color:#3a2a05;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.dons{margin-top:10px;font-size:13px;color:var(--muted);text-align:center}
+.dons b{color:var(--gold2)}
 .hint{color:var(--muted);font-size:13px;margin-top:10px;text-align:center}
 .hint kbd{background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-family:inherit;font-size:12px}
 
@@ -217,7 +226,8 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
   <section class="hero">
     <div class="script">Joyeux Noël</div>
     <h1>La Grande <span>Roue de Noël</span> GAME</h1>
-    <p>Un adhérent, un tour de roue, un cadeau. <b id="heroLeft">100</b> lots sous le sapin.</p>
+    <p>Un participant, un tour de roue, un cadeau. <b id="heroLeft">100</b> lots sous le sapin.</p>
+    <div class="tarifs"><span class="t-free">Adhérents GAME : gratuit</span><span class="t-don">Non-adhérents : don de 5 € à l'association</span></div>
     <div class="garland" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </section>
 
@@ -242,13 +252,14 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
 
       <div class="player">
         <div class="field">
-          <input id="name" list="members" placeholder="Nom de l'adhérent·e…" autocomplete="off" maxlength="60">
+          <input id="name" list="members" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
           <datalist id="members"></datalist>
         </div>
+        <button class="btn btn-ghost don-toggle" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Non-adhérent · 5 €</button>
         <button class="btn btn-ghost" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
         <button class="btn btn-gold" id="spinBtn2">Tourner la roue</button>
       </div>
-      <p class="hint">Astuce : tape le nom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
+      <p class="hint">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. Tape le nom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
     </section>
 
     <aside class="panel">
@@ -258,10 +269,11 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
         <button class="btn btn-ghost" id="undoBtn">↶ Annuler le dernier</button>
         <button class="btn btn-ghost" id="csvBtn">⬇ Export CSV</button>
       </div>
+      <p class="dons" id="dons"></p>
     </aside>
   </main>
 
-  <footer>GAME · Groupement Associatif des Mathématiciens Entreprises — Le Mans Université · Tirage pondéré par le stock réel : chaque lot restant a exactement la même chance de sortir.</footer>
+  <footer>GAME · Groupement Associatif des Mathématiciens Entreprises — Le Mans Université · Adhérents : gratuit · Non-adhérents : don de 5 € · Tirage pondéré par le stock réel : chaque lot restant a exactement la même chance de sortir.</footer>
 </div>
 
 <!-- Winner modal -->
@@ -434,6 +446,7 @@ function spin(){
   if(!name){ nameInput.classList.remove("shake"); void nameInput.offsetWidth; nameInput.classList.add("shake"); nameInput.focus(); toast("Entre d'abord le nom de l'adhérent·e"); return; }
   if(state.unique && alreadyWon(name)){ toast(`⚠️ ${name} a déjà gagné un lot`); nameInput.select(); return; }
 
+  const donMode = $("#donBtn").getAttribute("aria-pressed")==="true";
   const prizeId = pickPrize();
   const idx = slices.map((s,i)=>s.id===prizeId?i:-1).filter(i=>i>=0);
   const target = idx[Math.floor(Math.random()*idx.length)];
@@ -457,21 +470,21 @@ function spin(){
     draw();
     const segNow = Math.floor(((-Math.PI/2 - rotation) % (Math.PI*2) + Math.PI*4) % (Math.PI*2) / seg);
     if(segNow!==lastSeg){ lastSeg=segNow; audio.tick(); const p=$("#pointer"); p.classList.remove("tick"); void p.offsetWidth; p.classList.add("tick"); }
-    if(t<1) requestAnimationFrame(frame); else finish(name, prizeId);
+    if(t<1) requestAnimationFrame(frame); else finish(name, prizeId, donMode);
   }
   requestAnimationFrame(frame);
 }
 
-function finish(name, prizeId){
+function finish(name, prizeId, donMode){
   rotation = rotation % (Math.PI*2);
   state.stock[prizeId]--;
-  state.winners.unshift({ name, prize:prizeId, at:new Date().toISOString() });
+  state.winners.unshift({ name, prize:prizeId, at:new Date().toISOString(), don:donMode });
   save();
   const p = P(prizeId);
   $("#wTitle").textContent = name;
   $("#wImg").src = p.img; $("#wImg").alt = p.name;
   $("#wPrize").textContent = `${p.emoji} ${p.name}`;
-  $("#wDesc").textContent = p.desc;
+  $("#wDesc").textContent = p.desc + (donMode ? " Merci pour ton don de 5 € à GAME !" : "");
   $("#overlay").classList.add("show");
   audio.fanfare(); confetti.burst();
   renderLots(prizeId); renderHistory();
@@ -480,11 +493,11 @@ function finish(name, prizeId){
 function closeWinner(){
   $("#overlay").classList.remove("show");
   spinning = false; setBusy(false); music.duck(false);
-  nameInput.value = ""; nameInput.focus();
+  nameInput.value = ""; setDon(false); nameInput.focus();
   buildSlices(); renderWheelImage();
 }
 function setBusy(b){
-  ["#spinBtn","#spinBtn2","#randomBtn","#undoBtn"].forEach(s=>$(s).disabled=b);
+  ["#spinBtn","#spinBtn2","#randomBtn","#undoBtn","#donBtn"].forEach(s=>$(s).disabled=b);
   $("#bulbs").classList.toggle("spin", b);
 }
 
@@ -508,9 +521,11 @@ function renderHistory(){
   $("#winCount").textContent = `${w.length} tirage${w.length>1?"s":""}`;
   $("#history").innerHTML = w.length ? w.map((x,i)=>{
     const p=P(x.prize), t=new Date(x.at);
-    return `<div class="win"><span class="n">${w.length-i}</span><div><b>${esc(x.name)}</b><small>${p.name} · ${t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></div><span class="e">${p.emoji}</span></div>`;
+    return `<div class="win"><span class="n">${w.length-i}</span><div><b>${esc(x.name)}${x.don?'<span class="tag-don">DON 5 €</span>':''}</b><small>${p.name} · ${t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></div><span class="e">${p.emoji}</span></div>`;
   }).join("") : `<div class="empty">🎁<br>Aucun gagnant pour l'instant.<br>Que la magie de Noël opère !</div>`;
   $("#undoBtn").disabled = !w.length || spinning;
+  const nd = w.filter(x=>x.don).length;
+  $("#dons").innerHTML = nd ? `💶 <b>${nd}</b> don${nd>1?"s":""} de non-adhérents · <b>${nd*5} €</b> pour GAME` : "";
 }
 function renderMembers(){
   $("#members").innerHTML = state.members.map(m=>`<option value="${esc(m)}">`).join("");
@@ -524,6 +539,8 @@ document.addEventListener("keydown", e=>{
   if($("#overlay").classList.contains("show") && (e.key==="Enter"||e.key===" "||e.key==="Escape")){ e.preventDefault(); closeWinner(); return; }
   if(e.key===" " && document.activeElement!==nameInput && !$("#admin").open && !$("#ask").open && !["BUTTON","TEXTAREA","INPUT"].includes(document.activeElement.tagName)){ e.preventDefault(); spin(); }
 });
+function setDon(on){ $("#donBtn").setAttribute("aria-pressed", on?"true":"false"); }
+$("#donBtn").onclick = ()=>{ setDon($("#donBtn").getAttribute("aria-pressed")!=="true"); nameInput.focus(); };
 $("#randomBtn").onclick = ()=>{
   const pool = state.members.filter(m=>!state.unique || !alreadyWon(m));
   if(!state.members.length){ toast("Ajoute la liste des adhérents dans ⚙️ Paramètres"); return; }
@@ -572,8 +589,9 @@ async function requireCode(){ state.codeHash=ADMIN_HASH; return codeDialog("chec
 $("#csvBtn").onclick = async ()=>{
   if(!state.winners.length){ toast("Aucun gagnant à exporter"); return; }
   if(!await requireCode()) return;
-  const rows=[["N°","Adhérent","Lot","Date","Heure"]];
-  [...state.winners].reverse().forEach((w,i)=>{ const d=new Date(w.at); rows.push([i+1,w.name,P(w.prize).name,d.toLocaleDateString("fr-FR"),d.toLocaleTimeString("fr-FR")]); });
+  const rows=[["N°","Participant","Statut","Don (€)","Lot","Date","Heure"]];
+  [...state.winners].reverse().forEach((w,i)=>{ const d=new Date(w.at); rows.push([i+1,w.name,w.don?"Non-adhérent":"Adhérent",w.don?5:0,P(w.prize).name,d.toLocaleDateString("fr-FR"),d.toLocaleTimeString("fr-FR")]); });
+  const nd=state.winners.filter(x=>x.don).length; rows.push([]); rows.push(["","TOTAL DONS","",nd*5,"","",""]);
   const csv = "﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="GAME_tirage_Noel_2026.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
