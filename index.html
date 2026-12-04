@@ -11,7 +11,8 @@
 <meta property="og:image" content="https://dokceles.github.io/game-noel/assets/og.jpg">
 <meta property="og:url" content="https://dokceles.github.io/game-noel/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="icon" type="image/png" href="assets/logo-game-128.png">
+<link rel="apple-touch-icon" href="assets/logo-game.png"><text y='.9em' font-size='90'>🎄</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,9 +40,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;
 /* ---------- Header ---------- */
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--gold2),var(--gold));color:#3a2a05;font-family:"Playfair Display",serif;font-weight:800;font-size:15px;letter-spacing:.5px;
-  box-shadow:0 8px 24px rgba(226,183,90,.35), inset 0 1px 0 rgba(255,255,255,.6)}
+.logo{width:64px;height:64px;border-radius:50%;display:block;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 2px rgba(226,183,90,.6)}
 .brand small{display:block;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase}
 .brand strong{font-family:"Playfair Display",serif;font-size:18px}
 .tools{display:flex;gap:8px}
@@ -199,7 +198,7 @@ footer{text-align:center;color:#7686aa;font-size:12px;margin-top:34px}
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo">GAME</div>
+      <img class="logo" src="assets/logo-game-128.png" alt="Logo GAME">
       <div><small>Groupement Associatif des Mathématiciens Entreprises</small><strong>Tombola de Noël 2026</strong></div>
     </div>
     <div class="tools">
