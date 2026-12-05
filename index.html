@@ -331,12 +331,12 @@ body:not(.api) .remote-only{display:none!important}
           <input id="name" list="members" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
           <datalist id="members"></datalist>
         </div>
-        <button class="btn btn-ghost don-toggle admin-only" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Non-adhérent · 5 €</button>
+        <button class="btn btn-ghost don-toggle admin-only" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Forcer non-adhérent</button>
         <button class="btn btn-ghost admin-only" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
         <button class="btn btn-gold" id="spinBtn2">Tourner la roue</button>
       </div>
       </div>
-      <p class="hint"><span class="admin-only">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. </span>Tape ton nom et prénom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
+      <p class="hint"><span class="admin-only">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. </span>Les adhérents GAME sont reconnus automatiquement : tape ton nom et ton prénom (dans l’ordre que tu veux) puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
     </section>
 
     <aside class="panel">
@@ -555,7 +555,7 @@ async function spin(){
   const name = norm(nameInput.value);
   if(!name){ nameInput.classList.remove("shake"); void nameInput.offsetWidth; nameInput.classList.add("shake"); nameInput.focus(); toast("Entre d'abord ton nom et prénom"); return; }
   if((API || state.unique) && alreadyWon(name)){ toast(`⚠️ ${name} a déjà gagné un lot`); nameInput.select(); return; }
-  const donMode = isAdmin() && $("#donBtn").getAttribute("aria-pressed")==="true";
+  let donMode = isAdmin() && $("#donBtn").getAttribute("aria-pressed")==="true";
   let prizeId, pending = null;
   if(API){
     spinning = true; setBusy(true); $("#spinBtn").textContent = "…";
@@ -567,7 +567,7 @@ async function spin(){
       if(pending && pending.stock){ applyRemote(pending); refreshUI(); }
       return;
     }
-    prizeId = pending.prize;
+    prizeId = pending.prize; donMode = !!pending.don;
   } else {
     prizeId = pickPrize(donMode);
   }
@@ -612,7 +612,7 @@ function finish(name, prizeId, donMode, pending){
   $(".modal .who").textContent = lost ? "" : "remporte";
   $("#wImg").src = p.img; $("#wImg").alt = p.name;
   $("#wPrize").textContent = lost ? "Thank you for your participation 🎄" : `${p.emoji} ${p.name}`;
-  $("#wDesc").textContent = p.desc + (donMode ? " Merci pour ton don de 5 € à GAME !" : "");
+  $("#wDesc").textContent = p.desc + (donMode ? " Tu joues en non-adhérent : merci pour ton don de 5 € à GAME, à régler au stand." : "");
   $("#overlay").classList.add("show");
   if(lost){ santa(); }
   else { audio.fanfare(); confetti.burst(); if(prizeId==="mystery") setTimeout(()=>confetti.burst(), 700); santa(); }

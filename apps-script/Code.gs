@@ -52,7 +52,20 @@ function sheet_(name) { return book_().getSheetByName(name); }
 
 /* ---------- Utilitaires ---------- */
 function clean_(s) { return String(s || '').trim().replace(/\s+/g, ' ').slice(0, 60); }
-function key_(s) { return clean_(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ''); }
+function tokens_(s) { return clean_(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean); }
+/** Clé indépendante de l'ordre nom/prénom, des majuscules, accents, tirets et apostrophes. */
+function key_(s) { return tokens_(s).sort().join(' '); }
+/** Cherche l'adhérent correspondant (ordre libre, nom composé partiel accepté). */
+function findMember_(name, list) {
+  const t = tokens_(name); if (t.length < 2) return { none: true };
+  const hits = list.filter(m => {
+    const mt = tokens_(m);
+    return t.every(x => mt.indexOf(x) >= 0) || (mt.length >= 2 && mt.every(x => t.indexOf(x) >= 0));
+  });
+  if (hits.length === 1) return { member: hits[0] };
+  if (hits.length > 1) return { ambiguous: hits };
+  return { none: true };
+}
 function hash_(code) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + String(code || ''), Utilities.Charset.UTF_8);
   return bytes.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
@@ -137,25 +150,27 @@ function doPost(e) {
 
 function spin_(b, admin) {
   if (!admin && new Date() < OPEN_AT) return { ok: false, error: 'Le tirage ouvre vendredi 11 décembre à 16h30 ⏳' };
-  const name = clean_(b.name);
-  if (name.length < 2) return { ok: false, error: 'Entre ton nom et prénom.' };
-  const don = !!b.don;
-  if (don && !admin) return { ok: false, error: 'Le don de 5 € se valide au stand GAME.' };
-  const k = key_(name);
-  const w = winners_();
-  if (w.some(x => key_(x.name) === k)) return { ok: false, error: name + ' a déjà gagné un lot 🎁' };
+  const typed = clean_(b.name);
+  if (tokens_(typed).length < 2) return { ok: false, error: 'Entre ton nom ET ton prénom.' };
   const m = members_();
-  if (!don && !admin && m.length && !m.some(x => key_(x) === k)) {
-    return { ok: false, error: 'Nom introuvable dans la liste des adhérents GAME. Vérifie l’orthographe ou passe au stand (non-adhérents : don de 5 €).' };
+  let name = typed, guest = true;
+  if (!m.length) guest = false;                       // pas de liste : tout le monde est adhérent
+  else {
+    const f = findMember_(typed, m);
+    if (f.ambiguous) return { ok: false, error: 'Plusieurs adhérents correspondent à « ' + typed + ' » : écris ton nom et ton prénom complets.' };
+    if (f.member) { name = f.member; guest = false; }
   }
+  if (admin && b.don) guest = true;                   // l'admin peut forcer « non-adhérent »
+  const k = key_(name);
+  if (winners_().some(x => key_(x.name) === k)) return { ok: false, error: name + ' a déjà joué 🎁' };
   const st = state_(false).stock;
   const total = PRIZES.reduce((a, p) => a + st[p.id], 0);
   if (total <= 0) return { ok: false, error: 'Tous les lots ont été distribués 🎄' };
-  const prize = draw_(st, don);
+  const prize = draw_(st, guest);
   const now = new Date(), id = Utilities.getUuid().slice(0, 8);
   sheet_('Gagnants').appendRow([id, Utilities.formatDate(now, TZ, 'dd/MM/yyyy'), Utilities.formatDate(now, TZ, 'HH:mm:ss'),
-    name, don ? 'Non-adhérent' : 'Adhérent', don ? 5 : 0, prize.name, prize.id, now.toISOString()]);
-  const s = state_(admin); s.prize = prize.id; s.id = id; s.name = name; s.don = don;
+    name, guest ? 'Non-adhérent' : 'Adhérent', guest ? 5 : 0, prize.name, prize.id, now.toISOString()]);
+  const s = state_(admin); s.prize = prize.id; s.id = id; s.name = name; s.don = guest;
   return s;
 }
 /** Tirage : catégorie (Mystery / perdu / autres cadeaux) selon le profil, puis lot selon le stock restant. */
