@@ -124,6 +124,7 @@ function doGet(e) {
 function doPost(e) {
   let body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}
+  if (body.action === 'suggest') { try { return out_(suggest_(body.q)); } catch (err) { return out_({ ok: false, error: String(err) }); } }
   const admin = isAdmin_(body.code);
   if (body.code && !admin) { Utilities.sleep(1500); return out_({ ok: false, error: 'Code incorrect.' }); }
   const lock = LockService.getScriptLock();
@@ -172,6 +173,14 @@ function spin_(b, admin) {
     name, guest ? 'Non-adhérent' : 'Adhérent', guest ? 5 : 0, prize.name, prize.id, now.toISOString()]);
   const s = state_(admin); s.prize = prize.id; s.id = id; s.name = name; s.don = guest;
   return s;
+}
+/** Suggestions de noms d'adhérents pendant la saisie (6 au maximum, jamais la liste entière). */
+function suggest_(q) {
+  const t = tokens_(q);
+  if (!t.length || t.join('').length < 2) return { ok: true, list: [] };
+  const list = members_().filter(m => { const mt = tokens_(m); return t.every(x => mt.some(y => y.indexOf(x) === 0)); });
+  list.sort((a, b) => a.localeCompare(b, 'fr'));
+  return { ok: true, list: list.slice(0, 6) };
 }
 /** Tirage : catégorie (Mystery / perdu / autres cadeaux) selon le profil, puis lot selon le stock restant. */
 function draw_(st, guest) {

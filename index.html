@@ -241,6 +241,14 @@ body:not(.api) .remote-only{display:none!important}
 @keyframes bump{30%{transform:translateY(-8px) scale(1.06)}}
 @media (max-width:1100px){.grid > aside{margin-top:132px}}
 @media (max-width:680px){.chimney{width:190px;right:-8px}.grid > aside{margin-top:0}.grid > aside.lots-panel{margin-top:118px}}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;list-style:none;margin:0;padding:6px;border-radius:16px;
+  background:#132c55;border:1px solid rgba(246,220,149,.35);box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:320px;overflow:auto}
+.sugg li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:16px;display:flex;align-items:center;gap:10px}
+.sugg li .tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.5px;color:#8ff0c2;background:rgba(86,212,154,.15);border:1px solid rgba(86,212,154,.35);padding:2px 8px;border-radius:999px}
+.sugg li.active,.sugg li:hover{background:rgba(226,183,90,.18)}
+.sugg li b{color:var(--gold2)}
+.sugg .hintline{font-size:13px;color:var(--muted);cursor:default;padding:8px 14px}
+.sugg .hintline:hover{background:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);z-index:70;background:#132c55;border:1px solid var(--line);
   padding:12px 18px;border-radius:14px;font-size:14px;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -328,8 +336,9 @@ body:not(.api) .remote-only{display:none!important}
       </div>
       <div class="player">
         <div class="field">
-          <input id="name" list="members" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
+          <input id="name" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false" placeholder="Nom du participant…" autocomplete="off" maxlength="60">
           <datalist id="members"></datalist>
+          <ul class="sugg" id="sugg" role="listbox" hidden></ul>
         </div>
         <button class="btn btn-ghost don-toggle admin-only" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Forcer non-adhérent</button>
         <button class="btn btn-ghost admin-only" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
@@ -687,7 +696,50 @@ function renderMembers(){
 /* ================== Actions ================== */
 $("#spinBtn").onclick = spin; $("#spinBtn2").onclick = spin;
 $("#nextBtn").onclick = closeWinner;
-nameInput.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); spin(); } });
+/* ---------- Aide à la saisie : suggestions de noms d'adhérents ---------- */
+const sugg = $("#sugg"); let suggItems = [], suggIdx = -1, suggT = null, suggReq = 0;
+function fold(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’]/g,""); }
+function hideSugg(){ sugg.hidden = true; suggItems = []; suggIdx = -1; nameInput.setAttribute("aria-expanded","false"); }
+function showSugg(list, q){
+  suggItems = list; suggIdx = -1;
+  if(!list.length){
+    sugg.innerHTML = `<li class="hintline">Pas dans la liste des adhérents : tu joueras en non-adhérent (don de 5 €).</li>`;
+  } else {
+    const qs = fold(q).split(/[^a-z0-9]+/).filter(Boolean);
+    sugg.innerHTML = list.map((n,i)=>{
+      const html = n.split(" ").map(w=>{ const f=fold(w), hit=qs.find(x=>f.startsWith(x)); return hit ? `<b>${esc(w.slice(0,hit.length))}</b>${esc(w.slice(hit.length))}` : esc(w); }).join(" ");
+      return `<li role="option" id="sg${i}" data-i="${i}"><span>${html}</span><span class="tag">ADHÉRENT</span></li>`;
+    }).join("");
+  }
+  sugg.hidden = false; nameInput.setAttribute("aria-expanded","true");
+}
+function pickSugg(i){ const n = suggItems[i]; if(!n) return; nameInput.value = n; hideSugg(); nameInput.focus(); }
+function moveSugg(d){
+  if(!suggItems.length) return;
+  suggIdx = (suggIdx + d + suggItems.length) % suggItems.length;
+  sugg.querySelectorAll("li[data-i]").forEach(li=>li.classList.toggle("active", +li.dataset.i===suggIdx));
+  nameInput.setAttribute("aria-activedescendant","sg"+suggIdx);
+}
+async function fetchSugg(q){
+  const id = ++suggReq;
+  let list = [];
+  if(API){ try{ const r = await api("suggest", { q }); if(r && r.ok) list = r.list; }catch(e){ return; } }
+  else { const qs = fold(q).split(/[^a-z0-9]+/).filter(Boolean); list = state.members.filter(m=>{ const mt=fold(m).split(/[^a-z0-9]+/); return qs.every(x=>mt.some(y=>y.startsWith(x))); }).slice(0,6); }
+  if(id !== suggReq || fold(nameInput.value).trim() !== fold(q).trim()) return;
+  showSugg(list, q);
+}
+nameInput.addEventListener("input", ()=>{
+  const q = nameInput.value; clearTimeout(suggT);
+  if(fold(q).replace(/[^a-z0-9]/g,"").length < 2){ hideSugg(); return; }
+  suggT = setTimeout(()=>fetchSugg(q), 220);
+});
+sugg.addEventListener("mousedown", e=>{ const li = e.target.closest("li[data-i]"); if(li){ e.preventDefault(); pickSugg(+li.dataset.i); } });
+nameInput.addEventListener("blur", ()=>setTimeout(hideSugg, 150));
+nameInput.addEventListener("keydown", e=>{
+  if(!sugg.hidden && suggItems.length && (e.key==="ArrowDown"||e.key==="ArrowUp")){ e.preventDefault(); moveSugg(e.key==="ArrowDown"?1:-1); return; }
+  if(e.key==="Escape"){ hideSugg(); return; }
+  if(e.key==="Enter"){ e.preventDefault(); if(!sugg.hidden && suggIdx>=0){ pickSugg(suggIdx); return; } hideSugg(); spin(); }
+});
 document.addEventListener("keydown", e=>{
   if($("#overlay").classList.contains("show") && (e.key==="Enter"||e.key===" "||e.key==="Escape")){ e.preventDefault(); closeWinner(); return; }
   if(e.key===" " && document.activeElement!==nameInput && !$("#admin").open && !$("#ask").open && !["BUTTON","TEXTAREA","INPUT"].includes(document.activeElement.tagName)){ e.preventDefault(); spin(); }
