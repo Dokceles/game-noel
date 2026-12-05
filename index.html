@@ -221,6 +221,20 @@ body:not(.api) .remote-only{display:none!important}
 .countdown + .player{margin-top:16px}
 .hub.locked{background:radial-gradient(circle at 35% 30%,#8a8f9c,#5a5f6c 55%,#2e323c);box-shadow:0 0 0 6px #8b7a4a,0 0 0 10px rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.5);font-size:clamp(11px,1.9vw,17px)}
 .btn.locked{background:rgba(255,255,255,.08)!important;color:var(--muted)!important;box-shadow:none!important;border:1px solid var(--line)!important;cursor:not-allowed}
+.sleigh-fly{position:fixed;left:0;top:7vh;z-index:55;pointer-events:none;width:min(460px,70vw);opacity:0;transform:translateX(-110%)}
+.sleigh-fly svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.sleigh-fly.go{animation:fly 5.2s cubic-bezier(.35,.1,.5,1) forwards}
+.sleigh-fly.go .sleigh-bob{animation:bob .9s ease-in-out infinite}
+.sleigh-fly.go .d1 .leg{animation:gallop .35s ease-in-out infinite alternate;transform-origin:0 100px;transform-box:fill-box}
+.sleigh-fly.go .d2 .leg{animation:gallop .35s .17s ease-in-out infinite alternate;transform-origin:0 100px;transform-box:fill-box}
+.sleigh-fly .nose{animation:noseglow 1s ease-in-out infinite}
+@keyframes fly{0%{opacity:1;transform:translate(105vw,40px) rotate(-4deg)}50%{transform:translate(calc(50vw - 50%),-10px) rotate(3deg)}100%{opacity:1;transform:translate(-110%,-60px) rotate(6deg)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes gallop{from{transform:skewX(-12deg)}to{transform:skewX(14deg)}}
+@keyframes noseglow{50%{filter:drop-shadow(0 0 8px #ff4d5e)}}
+.spark{position:fixed;z-index:54;pointer-events:none;width:6px;height:6px;border-radius:50%;background:#fff3cf;box-shadow:0 0 10px 3px rgba(246,220,149,.9);animation:spark 1.3s ease-out forwards}
+@keyframes spark{to{opacity:0;transform:translateY(30px) scale(.2)}}
+@media (prefers-reduced-motion:reduce){.sleigh-fly{display:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);z-index:70;background:#132c55;border:1px solid var(--line);
   padding:12px 18px;border-radius:14px;font-size:14px;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -379,6 +393,66 @@ body:not(.api) .remote-only{display:none!important}
   <div class="row"><button type="button" class="btn btn-ghost" id="codeNo">Annuler</button><button type="submit" class="btn btn-gold">Valider</button></div>
 </form></dialog>
 <button class="music-hint" id="musicHint" type="button">🔔 Touche l'écran pour la musique de Noël</button>
+<div class="sleigh-fly" id="sleigh" aria-hidden="true">
+  <div class="sleigh-bob">
+  <svg viewBox="0 0 460 150" width="460" height="150">
+    <defs>
+      <linearGradient id="slg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e23a4f"/><stop offset="1" stop-color="#8e0b21"/></linearGradient>
+      <linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8723f"/><stop offset="1" stop-color="#6e4421"/></linearGradient>
+    </defs>
+    <!-- harnais -->
+    <path d="M282 92 C250 84 220 86 196 88 M150 86 C135 84 120 86 112 90" stroke="#e2b75a" stroke-width="2.5" fill="none"/>
+    
+    <!-- renne arrière -->
+    <g class="deer d2" transform="translate(160,0) scale(-1,1)">
+      <path d="M-30 70 q-10 -18 -2 -34 M-30 70 q-20 -10 -26 -24 M-22 46 l-10 -6 M-36 52 l-12 0" stroke="#7a5a18" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(52,-12)"/>
+      <ellipse cx="0" cy="92" rx="34" ry="15" fill="url(#rdg)"/>
+      <path class="leg" d="M-20 100 l-10 22 M-8 102 l-4 22 M14 102 l10 20 M24 98 l16 16" stroke="#5a381b" stroke-width="5" stroke-linecap="round"/>
+      <path d="M26 86 q12 -14 20 -26" stroke="url(#rdg)" stroke-width="13" stroke-linecap="round" fill="none"/>
+      <ellipse cx="50" cy="56" rx="13" ry="9" fill="url(#rdg)"/>
+      <circle cx="63" cy="58" r="4" fill="#3b2410"/>
+      <circle cx="50" cy="53" r="1.8" fill="#111"/>
+      <path d="M-33 88 q-10 -6 -6 -14" stroke="#f3e6d0" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M8 84 l0 14 M18 84 l0 14" stroke="#c8102e" stroke-width="5"/>
+    </g>
+    <!-- renne avant (nez rouge) -->
+    <g class="deer d1" transform="translate(80,6) scale(-1,1)">
+      <path d="M-30 70 q-10 -18 -2 -34 M-30 70 q-20 -10 -26 -24 M-22 46 l-10 -6 M-36 52 l-12 0" stroke="#7a5a18" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(52,-12)"/>
+      <ellipse cx="0" cy="92" rx="34" ry="15" fill="url(#rdg)"/>
+      <path class="leg" d="M-20 100 l-10 22 M-8 102 l-4 22 M14 102 l10 20 M24 98 l16 16" stroke="#5a381b" stroke-width="5" stroke-linecap="round"/>
+      <path d="M26 86 q12 -14 20 -26" stroke="url(#rdg)" stroke-width="13" stroke-linecap="round" fill="none"/>
+      <ellipse cx="50" cy="56" rx="13" ry="9" fill="url(#rdg)"/>
+      <circle class="nose" cx="64" cy="58" r="5.5" fill="#ff2a3d"/>
+      <circle cx="50" cy="53" r="1.8" fill="#111"/>
+      <path d="M-33 88 q-10 -6 -6 -14" stroke="#f3e6d0" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M8 84 l0 14 M18 84 l0 14" stroke="#c8102e" stroke-width="5"/>
+    </g>
+    <!-- traîneau -->
+    <g transform="translate(290,0)">
+      <path d="M10 128 H150 q20 0 22 -14" stroke="#e2b75a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M40 112 v16 M120 112 v16" stroke="#e2b75a" stroke-width="4"/>
+      <!-- sac de cadeaux -->
+      <path d="M100 66 q-6 -26 18 -30 q22 2 18 30 z" fill="#8b5a2b"/>
+      <rect x="118" y="44" width="16" height="16" rx="2" fill="#16603f"/><path d="M126 44 v16 M118 52 h16" stroke="#e2b75a" stroke-width="2.5"/>
+      <!-- père Noël -->
+      <ellipse cx="62" cy="70" rx="24" ry="22" fill="#c8102e"/>
+      <path d="M40 74 h44" stroke="#fbf4e6" stroke-width="6"/>
+      <circle cx="64" cy="40" r="13" fill="#f2c9a5"/>
+      <path d="M50 42 q14 26 28 0 q-4 18 -14 20 q-10 -2 -14 -20z" fill="#ffffff"/>
+      <path d="M51 34 q12 -22 30 -4 q6 6 12 2" fill="#c8102e" stroke="#c8102e" stroke-width="2"/>
+      <path d="M50 34 h30" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="95" cy="32" r="5" fill="#ffffff"/>
+      <circle cx="68" cy="39" r="1.6" fill="#222"/>
+      <path d="M40 66 q-14 6 -22 20" stroke="#c8102e" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <path d="M18 86 l-6 4" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+      <!-- caisse -->
+      <path d="M6 76 h150 q6 0 4 8 l-10 30 q-2 6 -8 6 H34 q-18 0 -24 -14 z" fill="url(#slg)"/>
+      <path d="M16 84 h136" stroke="#e2b75a" stroke-width="3"/>
+      <path d="M6 76 q-14 -2 -14 -16 q0 -10 10 -10" stroke="#e2b75a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -561,7 +635,7 @@ function finish(name, prizeId, donMode, pending){
   $("#wPrize").textContent = `${p.emoji} ${p.name}`;
   $("#wDesc").textContent = p.desc + (donMode ? " Merci pour ton don de 5 € à GAME !" : "");
   $("#overlay").classList.add("show");
-  audio.fanfare(); confetti.burst();
+  audio.fanfare(); confetti.burst(); santa();
   renderLots(prizeId); renderHistory();
   setTimeout(()=>$("#nextBtn").focus(), 50);
 }
@@ -800,6 +874,30 @@ const audio = (()=>{
   return {
     unlock, ctx:()=>ac,
     tick(v=1){ tone(1900,0,.05,"square",.04*v); },
+    hohoho(){ // voix grave synthétisée « Ho ! Ho ! Ho ! »
+      if(!ac || !state.sound) return;
+      const now = ac.currentTime + .02;
+      const master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
+      const nb = ac.createBuffer(1, ac.sampleRate*.2, ac.sampleRate), nd = nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+      [[0,132,.34],[.42,124,.34],[.86,112,.62]].forEach(([dt,f0,d])=>{
+        const t = now + dt;
+        // souffle du « H »
+        const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+        n.buffer = nb; nf.type="bandpass"; nf.frequency.value=900; nf.Q.value=.8;
+        ng.gain.setValueAtTime(0,t); ng.gain.linearRampToValueAtTime(.18,t+.03); ng.gain.linearRampToValueAtTime(0,t+.09);
+        n.connect(nf); nf.connect(ng); ng.connect(master); n.start(t); n.stop(t+.12);
+        // voyelle « O » (formants ~450 / 800 Hz)
+        const o = ac.createOscillator(); o.type="sawtooth";
+        o.frequency.setValueAtTime(f0*1.12, t+.06); o.frequency.exponentialRampToValueAtTime(f0*.82, t+.06+d);
+        const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value=5.5; vg.gain.value=3; vib.connect(vg); vg.connect(o.frequency);
+        const env = ac.createGain(); env.gain.setValueAtTime(0,t+.05); env.gain.linearRampToValueAtTime(.55,t+.11); env.gain.setValueAtTime(.55,t+.06+d*.6); env.gain.exponentialRampToValueAtTime(.001,t+.06+d);
+        o.connect(env);
+        [[430,7,1],[780,9,.55],[2600,6,.08]].forEach(([fq,q,g])=>{ const bp=ac.createBiquadFilter(), bg=ac.createGain(); bp.type="bandpass"; bp.frequency.value=fq; bp.Q.value=q; bg.gain.value=g*2.2; env.connect(bp); bp.connect(bg); bg.connect(master); });
+        o.start(t+.05); o.stop(t+.1+d); vib.start(t+.05); vib.stop(t+.1+d);
+      });
+      // grelots
+      for(let i=0;i<10;i++){ const t=now+.05+i*.11; tone(2600+Math.random()*900,t-ac.currentTime,.12,"triangle",.03); }
+    },
     fanfare(){ // petit carillon
       [[784,0],[988,.12],[1175,.24],[1568,.38],[1319,.56],[1568,.7]].forEach(([f,t])=>{ tone(f,t,.6,"triangle",.14); tone(f*2,t,.4,"sine",.04); });
     }
@@ -867,6 +965,23 @@ music.ready.then(()=>{
   music.start().catch(()=>{ $("#musicHint").classList.add("show"); });
   setTimeout(()=>{ if(state.music && !music.playing) $("#musicHint").classList.add("show"); },900);
 });
+/* ================== Père Noël : traîneau + « Ho ho ho » ================== */
+function santa(){
+  const el = $("#sleigh"); el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  setTimeout(()=>audio.hohoho(), 450);
+  const t0 = performance.now();
+  (function trail(now){
+    if(now - t0 > 5000) return;
+    const r = el.getBoundingClientRect();
+    if(r.right > 0 && r.left < innerWidth){
+      const sp = document.createElement("i"); sp.className = "spark";
+      sp.style.left = (r.left + r.width*0.92 + Math.random()*20) + "px";
+      sp.style.top = (r.top + r.height*0.8 + Math.random()*16) + "px";
+      document.body.appendChild(sp); setTimeout(()=>sp.remove(), 1400);
+    }
+    setTimeout(()=>requestAnimationFrame(trail), 55);
+  })(t0);
+}
 /* ================== Neige ================== */
 (()=>{
   const c=$("#snow"), x=c.getContext("2d"); let W,H,flakes=[];
