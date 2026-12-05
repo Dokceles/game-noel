@@ -808,9 +808,12 @@ function ask(title,msg){ return new Promise(res=>{ const d=$("#ask"); $("#askT")
   $("#askYes").onclick=()=>done(true); $("#askNo").onclick=()=>done(false); d.oncancel=()=>done(false); d.showModal(); }); }
 let toastT; function toast(m, ms){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"), ms||2600); }
 /* ================== Audio (Web Audio, aucun fichier) ================== */
+const hoEl = new Audio("assets/hohoho.mp3"); hoEl.preload = "auto"; hoEl.setAttribute("playsinline","");
+let hoPrimed = false;
+function primeHo(){ if(hoPrimed) return; hoPrimed = true; try{ hoEl.muted = true; const p = hoEl.play(); if(p && p.then) p.then(()=>{ if(hoEl.muted){ hoEl.pause(); hoEl.currentTime = 0; hoEl.muted = false; } }).catch(()=>{ hoEl.muted = false; hoPrimed = false; }); }catch(e){ hoPrimed = false; } }
 const audio = (()=>{
   let ac=null;
-  const unlock=()=>{ try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }catch(e){} };
+  const unlock=()=>{ primeHo(); try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }catch(e){} };
   function tone(f,t,d,type="sine",v=.15){
     if(!ac||!state.sound) return;
     const o=ac.createOscillator(), g=ac.createGain();
@@ -821,29 +824,11 @@ const audio = (()=>{
   return {
     unlock, ctx:()=>ac,
     tick(v=1){ tone(1900,0,.05,"square",.04*v); },
-    hohoho(){ // voix grave synthétisée « Ho ! Ho ! Ho ! »
-      if(!ac || !state.sound) return;
-      const now = ac.currentTime + .02;
-      const master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
-      const nb = ac.createBuffer(1, ac.sampleRate*.2, ac.sampleRate), nd = nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
-      [[0,132,.34],[.42,124,.34],[.86,112,.62]].forEach(([dt,f0,d])=>{
-        const t = now + dt;
-        // souffle du « H »
-        const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
-        n.buffer = nb; nf.type="bandpass"; nf.frequency.value=900; nf.Q.value=.8;
-        ng.gain.setValueAtTime(0,t); ng.gain.linearRampToValueAtTime(.18,t+.03); ng.gain.linearRampToValueAtTime(0,t+.09);
-        n.connect(nf); nf.connect(ng); ng.connect(master); n.start(t); n.stop(t+.12);
-        // voyelle « O » (formants ~450 / 800 Hz)
-        const o = ac.createOscillator(); o.type="sawtooth";
-        o.frequency.setValueAtTime(f0*1.12, t+.06); o.frequency.exponentialRampToValueAtTime(f0*.82, t+.06+d);
-        const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value=5.5; vg.gain.value=3; vib.connect(vg); vg.connect(o.frequency);
-        const env = ac.createGain(); env.gain.setValueAtTime(0,t+.05); env.gain.linearRampToValueAtTime(.55,t+.11); env.gain.setValueAtTime(.55,t+.06+d*.6); env.gain.exponentialRampToValueAtTime(.001,t+.06+d);
-        o.connect(env);
-        [[430,7,1],[780,9,.55],[2600,6,.08]].forEach(([fq,q,g])=>{ const bp=ac.createBiquadFilter(), bg=ac.createGain(); bp.type="bandpass"; bp.frequency.value=fq; bp.Q.value=q; bg.gain.value=g*2.2; env.connect(bp); bp.connect(bg); bg.connect(master); });
-        o.start(t+.05); o.stop(t+.1+d); vib.start(t+.05); vib.stop(t+.1+d);
-      });
-      // grelots
-      for(let i=0;i<10;i++){ const t=now+.05+i*.11; tone(2600+Math.random()*900,t-ac.currentTime,.12,"triangle",.03); }
+    hohoho(){ // vrai « Oh oh oh » du Père Noël (BigSoundBank n°2077, CC0) + grelots
+      if(!state.sound) return;
+      try{ hoEl.currentTime = 0; hoEl.muted = false; hoEl.volume = 1; const p = hoEl.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+      if(!$("#overlay").classList.contains("show")){ music.duck(true); setTimeout(()=>{ if(!$("#overlay").classList.contains("show") && !spinning) music.duck(false); }, 2600); }
+      if(ac){ const now=ac.currentTime; for(let i=0;i<10;i++){ tone(2600+Math.random()*900,.05+i*.11,.12,"triangle",.025); } }
     },
     fanfare(){ // petit carillon
       [[784,0],[988,.12],[1175,.24],[1568,.38],[1319,.56],[1568,.7]].forEach(([f,t])=>{ tone(f,t,.6,"triangle",.14); tone(f*2,t,.4,"sine",.04); });
