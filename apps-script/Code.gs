@@ -167,7 +167,7 @@ function spin_(b, admin) {
   const total = PRIZES.reduce((a, p) => a + st[p.id], 0);
   if (total <= 0) return { ok: false, error: 'Tous les lots ont été distribués 🎄' };
   const prize = draw_(st, guest);
-  const now = new Date(), id = Utilities.getUuid().slice(0, 8);
+  const now = new Date(), id = 'G' + Utilities.getUuid().slice(0, 8);
   sheet_('Gagnants').appendRow([id, Utilities.formatDate(now, TZ, 'dd/MM/yyyy'), Utilities.formatDate(now, TZ, 'HH:mm:ss'),
     name, guest ? 'Non-adhérent' : 'Adhérent', guest ? 5 : 0, prize.name, prize.id, now.toISOString()]);
   const s = state_(admin); s.prize = prize.id; s.id = id; s.name = name; s.don = guest;
