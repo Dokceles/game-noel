@@ -4,7 +4,7 @@
  * Le tirage est fait ICI (côté serveur) : le stock est commun à tous les téléphones et ordinateurs.
  * Les actions d'administration exigent le code admin (vérifié par empreinte SHA-256, jamais stocké en clair).
  */
-const ADMIN_HASH = 'babfbdecfa2e714169a88e91b7a0134acd1067edca1409d9eb1ec0410a313779';
+const ADMIN_HASH = '4b08e8c2955405e1128298e6331fe0afaafcf56adaf3e0b0c56487f86b8016cb';
 const SALT = 'GAME-noel-2026::';
 const TZ = 'Europe/Paris';
 const PRIZES = [

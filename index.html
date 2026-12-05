@@ -405,8 +405,8 @@ body:not(.api) .remote-only{display:none!important}
   <div class="row"><button class="btn btn-ghost" id="askNo">Annuler</button><button class="btn btn-red" id="askYes">Confirmer</button></div></div></dialog>
 <dialog id="codeDlg"><form class="dlg" id="codeForm" autocomplete="off">
   <h3 id="codeT">🔒 Code administrateur</h3><p class="sub" id="codeM"></p>
-  <input type="password" id="code1" inputmode="numeric" placeholder="Code" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:4px;outline:none">
-  <input type="password" id="code2" inputmode="numeric" placeholder="Confirmer le code" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:4px;outline:none;margin-top:10px">
+  <input type="password" id="code1" autocomplete="current-password" placeholder="Code administrateur" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:1px;outline:none">
+  <input type="password" id="code2" placeholder="Confirmer le code" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);padding:0 14px;font:600 18px Inter;letter-spacing:4px;outline:none;margin-top:10px">
   <p class="note" id="codeErr" style="color:#ff8a98;min-height:18px"></p>
   <div class="row"><button type="button" class="btn btn-ghost" id="codeNo">Annuler</button><button type="submit" class="btn btn-gold">Valider</button></div>
 </form></dialog>
@@ -800,7 +800,7 @@ function codeDialog(mode){ // mode: "create" | "check"
     d.showModal(); setTimeout(()=>c1.focus(),50);
   });
 }
-const ADMIN_HASH="babfbdecfa2e714169a88e91b7a0134acd1067edca1409d9eb1ec0410a313779";
+const ADMIN_HASH="4b08e8c2955405e1128298e6331fe0afaafcf56adaf3e0b0c56487f86b8016cb";
 async function requireCode(){ if(isAdmin()) return true; state.codeHash=ADMIN_HASH; return codeDialog("check"); }
 function setAdminUI(){
   document.body.classList.toggle("is-admin", isAdmin());
