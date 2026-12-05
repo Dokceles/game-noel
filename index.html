@@ -7,7 +7,7 @@
 <meta name="description" content="Tirage au sort de Noël des adhérents de GAME (Groupement Associatif des Mathématiciens Entreprises) — 100 lots à gagner.">
 <meta name="theme-color" content="#07142b">
 <meta property="og:title" content="GAME · La Grande Roue de Noël 2026">
-<meta property="og:description" content="100 lots à gagner — vendredi 11 décembre dès 16h30. Adhérents gratuit, non-adhérents don de 5 €.">
+<meta property="og:description" content="103 lots dont une Mystery Box — vendredi 11 décembre dès 16h30. Adhérents gratuit, non-adhérents don de 5 €.">
 <meta property="og:image" content="https://dokceles.github.io/game-noel/assets/og.jpg">
 <meta property="og:url" content="https://dokceles.github.io/game-noel/">
 <meta name="twitter:card" content="summary_large_image">
@@ -286,7 +286,7 @@ body:not(.api) .remote-only{display:none!important}
   <section class="hero">
     <div class="script">Joyeux Noël</div>
     <h1>La Grande <span>Roue de Noël</span> GAME</h1>
-    <p>Un participant, un tour de roue, un cadeau. <b id="heroLeft">100</b> lots sous le sapin.</p>
+    <p>Un participant, un tour de roue… et peut-être la <b>Mystery Box</b> ! <b id="heroLeft">103</b> lots sous le sapin.</p>
     <div class="tarifs"><span class="t-free">Adhérents GAME : gratuit</span><span class="t-don">Non-adhérents : don de 5 € à l'association</span></div>
     <div class="garland" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </section>
@@ -350,7 +350,7 @@ body:not(.api) .remote-only{display:none!important}
     </aside>
   </main>
 
-  <footer>GAME · Groupement Associatif des Mathématiciens Entreprises — Le Mans Université · Adhérents : gratuit · Non-adhérents : don de 5 € · Tirage pondéré par le stock réel : chaque lot restant a exactement la même chance de sortir.</footer>
+  <footer>GAME · Groupement Associatif des Mathématiciens Entreprises — Le Mans Université · Adhérents : gratuit · Non-adhérents : don de 5 € · Tirage au sort côté serveur · Mystery Box : 40 % adhérents, 10 % non-adhérents · « Merry Christmas » (pas de lot) : 10 % adhérents, 70 % non-adhérents · autres cadeaux selon le stock restant.</footer>
 </div>
 
 <!-- Winner modal -->
@@ -375,7 +375,7 @@ body:not(.api) .remote-only{display:none!important}
     <fieldset>
       <legend id="stockLegend">Stock restant par lot</legend>
       <div id="stockEdit"></div>
-      <p class="note">Le stock initial : 48 tasses, 10 bonnets, 30 lots de 4 sucettes (10 paquets × 12), 12 lots de 2 boules Lindor (boîte de 25).</p>
+      <p class="note">Le stock initial : 48 tasses, 10 bonnets, 30 lots de 4 sucettes (10 paquets × 12), 12 lots de 2 boules Lindor (boîte de 25), 2 boîtes de biscuits, 1 Mystery Box.</p>
     </fieldset>
     <fieldset>
       <legend>Liste des adhérents</legend>
@@ -417,8 +417,18 @@ const DEFAULT_PRIZES = [
   { id:"sucettes", name:"Lot de 4 sucettes",    short:"4 SUCETTES", emoji:"🍭", total:30, color:"#16603f", alt:"#0f4a31", text:"#ffffff", img:"assets/sucettes.jpg",
     desc:"4 sucres d'orge de Noël : menthe, tutti frutti, cola, pastèque ou cerise." },
   { id:"lindor",   name:"2 boules Lindor",      short:"2 LINDOR", emoji:"🍫", total:12, color:"#e2b75a", alt:"#c99a3c", text:"#3a2a05", img:"assets/lindor.jpg",
-    desc:"Deux boules Lindor assorties, passionnément fondantes. Le lot le plus rare !" }
+    desc:"Deux boules Lindor assorties, passionnément fondantes." },
+  { id:"boite",    name:"Boîte de biscuits de Noël", short:"BOÎTE", emoji:"🍪", total:2, color:"#0d3b2a", alt:"#082a1d", text:"#f6dc95", img:"assets/boites.jpg",
+    desc:"Une jolie boîte métal « Merry Christmas » remplie de biscuits. À partager… ou pas !" },
+  { id:"mystery",  name:"Mystery Box",          short:"MYSTERY", emoji:"🎁", total:1, color:"#5b2a86", alt:"#3d1a5e", text:"#f6dc95", img:"assets/mystery.jpg",
+    desc:"LE gros lot de la roue ! Une boîte surprise d'une valeur de 10 €. Ouvre-la devant tout le monde 😉" }
 ];
+/* Case « perdu » : 3 bandes sur la roue, sans stock */
+const LOSE = { id:"perdu", name:"Merry Christmas — merci pour ta participation", short:"MERRY CHRISTMAS", emoji:"🎄",
+  color:"#1b2f63", alt:"#111f45", text:"#f6dc95", img:"assets/logo-game.png",
+  desc:"Pas de lot cette fois… merci d'avoir participé et joyeuses fêtes avec GAME !" };
+/* Probabilités : adhérent / non-adhérent (don de 5 €). Le reste = autres cadeaux, tirés selon le stock restant. */
+const ODDS = { member:{ mystery:.40, perdu:.10 }, guest:{ mystery:.10, perdu:.70 } };
 const KEY = "game-noel-2026-v1";
 /* Serveur Google (Apps Script) : les tirages sont enregistrés dans la feuille Google de l'association.
    Laisser vide = mode local (tout reste dans ce navigateur). */
@@ -437,11 +447,11 @@ function fresh(){
   return { stock:Object.fromEntries(DEFAULT_PRIZES.map(p=>[p.id,p.total])), winners:[], members:[], unique:true, sound:true, music:true };
 }
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.stock) return Object.assign(fresh(), s); }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.stock){ const f = fresh(), o = Object.assign(f, s); DEFAULT_PRIZES.forEach(p=>{ if(o.stock[p.id]==null) o.stock[p.id]=p.total; }); return o; } }catch(e){}
   return fresh();
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
-const P = id => DEFAULT_PRIZES.find(p=>p.id===id);
+const P = id => id===LOSE.id ? LOSE : DEFAULT_PRIZES.find(p=>p.id===id);
 const totalLeft = () => DEFAULT_PRIZES.reduce((a,p)=>a+(state.stock[p.id]||0),0);
 /* ================== DOM ================== */
 const $ = s => document.querySelector(s);
@@ -450,21 +460,26 @@ const nameInput = $("#name");
 let spinning = false, rotation = 0, slices = [];
 /* ================== Roue ================== */
 function buildSlices(){
-  // Nombre de parts proportionnel au stock restant (min 1 par lot dispo), entrelacées
-  const avail = DEFAULT_PRIZES.filter(p=>state.stock[p.id]>0);
-  if(!avail.length){ slices = [{id:null}]; return; }
-  const N = 20, tot = avail.reduce((a,p)=>a+state.stock[p.id],0);
-  let alloc = avail.map(p=>({p, n:Math.max(1, Math.round(N*state.stock[p.id]/tot))}));
-  // Smooth weighted round-robin pour bien mélanger
-  const cur = alloc.map(()=>0), sum = alloc.reduce((a,x)=>a+x.n,0), out=[];
-  for(let k=0;k<sum;k++){
-    alloc.forEach((x,i)=>cur[i]+=x.n);
-    let best=0; cur.forEach((v,i)=>{ if(v>cur[best]) best=i; });
-    cur[best]-=sum; out.push({id:alloc[best].p.id});
+  // Autres cadeaux : parts proportionnelles au stock (min 1), entrelacées ; + 1 part Mystery Box ; + 3 bandes « Merry Christmas »
+  const avail = DEFAULT_PRIZES.filter(p=>p.id!=="mystery" && state.stock[p.id]>0);
+  let out = [];
+  if(avail.length){
+    const N = 18, tot = avail.reduce((a,p)=>a+state.stock[p.id],0);
+    const alloc = avail.map(p=>({p, n:Math.max(1, Math.round(N*state.stock[p.id]/tot))}));
+    const cur = alloc.map(()=>0), sum = alloc.reduce((a,x)=>a+x.n,0);
+    for(let k=0;k<sum;k++){
+      alloc.forEach((x,i)=>cur[i]+=x.n);
+      let best=0; cur.forEach((v,i)=>{ if(v>cur[best]) best=i; });
+      cur[best]-=sum; out.push({id:alloc[best].p.id});
+    }
   }
-  // éviter deux parts identiques collées à la jonction
-  if(out.length>2 && out[0].id===out[out.length-1].id){ out.push(out.shift()); }
-  slices = out;
+  if(state.stock.mystery>0) out.splice(Math.floor(out.length/2), 0, {id:"mystery"});
+  // 3 bandes « perdu » réparties à 120°
+  const total = out.length + 3, res = [];
+  const pos = [0, Math.round(total/3), Math.round(2*total/3)];
+  for(let i=0, j=0; i<total; i++) res.push(pos.includes(i) ? {id:LOSE.id} : out[j++]);
+  slices = res.filter(Boolean);
+  if(!slices.length) slices = [{id:LOSE.id}];
 }
 let wheelImg = null, size = 0, dpr = 1;
 function renderWheelImage(){
@@ -488,6 +503,8 @@ function renderWheelImage(){
     c.textAlign="right"; c.textBaseline="middle"; c.fillStyle=p.text;
     const fs = Math.max(9, R*Math.min(.068, seg*.4));
     c.font = `800 ${fs}px Inter, sans-serif`;
+    const maxW = R*.5, tw = c.measureText(p.short).width;
+    if(tw > maxW) c.font = `800 ${fs*maxW/tw}px Inter, sans-serif`;
     c.fillText(p.short, R*.79, 0);
     c.font = `${fs*1.2}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     c.textAlign="center";
@@ -513,12 +530,20 @@ function placeBulbs(){
   }
 }
 /* ================== Tirage ================== */
-function pickPrize(){
-  // Tirage uniforme parmi TOUS les lots restants => pondéré par le stock réel
-  const crypto = window.crypto;
-  const tot = totalLeft();
-  let r = crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] % tot : Math.floor(Math.random()*tot);
-  for(const p of DEFAULT_PRIZES){ r -= state.stock[p.id]; if(r<0) return p.id; }
+function pickPrize(guest){
+  // Même règle que le serveur : catégorie (Mystery / perdu / autres) puis lot selon le stock
+  const o = guest ? ODDS.guest : ODDS.member, st = state.stock;
+  const others = DEFAULT_PRIZES.filter(p=>p.id!=="mystery" && st[p.id]>0);
+  const othersLeft = others.reduce((a,p)=>a+st[p.id],0);
+  let wM=o.mystery, wL=o.perdu, wO=1-o.mystery-o.perdu;
+  if(!(st.mystery>0)){ if(othersLeft>0) wO+=wM; else wL+=wM; wM=0; }
+  if(othersLeft<=0){ if(wM>0) wM+=wO; else wL+=wO; wO=0; }
+  let r = Math.random()*(wM+wL+wO);
+  if((r-=wM)<0) return "mystery";
+  if((r-=wL)<0) return LOSE.id;
+  let k = Math.floor(Math.random()*othersLeft);
+  for(const p of others){ k-=st[p.id]; if(k<0) return p.id; }
+  return others[others.length-1].id;
 }
 function norm(s){ return s.trim().replace(/\s+/g," "); }
 function alreadyWon(name){ const k=name.toLocaleLowerCase("fr"); return state.winners.some(w=>w.name.toLocaleLowerCase("fr")===k); }
@@ -544,9 +569,10 @@ async function spin(){
     }
     prizeId = pending.prize;
   } else {
-    prizeId = pickPrize();
+    prizeId = pickPrize(donMode);
   }
-  const idx = slices.map((s,i)=>s.id===prizeId?i:-1).filter(i=>i>=0);
+  let idx = slices.map((s,i)=>s.id===prizeId?i:-1).filter(i=>i>=0);
+  if(!idx.length) idx = [0];
   const target = idx[Math.floor(Math.random()*idx.length)];
   const n = slices.length, seg = Math.PI*2/n;
   const jitter = (Math.random()-.5)*seg*.7;
@@ -575,17 +601,21 @@ function finish(name, prizeId, donMode, pending){
   rotation = rotation % (Math.PI*2);
   if(pending){ applyRemote(pending); }
   else {
-    state.stock[prizeId]--;
+    if(state.stock[prizeId]!=null) state.stock[prizeId]--;
     state.winners.unshift({ name, prize:prizeId, at:new Date().toISOString(), don:donMode });
   }
   save();
   const p = P(prizeId);
+  const lost = prizeId === LOSE.id;
+  $(".modal .ribbon").textContent = lost ? "Merry Christmas" : "Félicitations";
   $("#wTitle").textContent = name;
+  $(".modal .who").textContent = lost ? "" : "remporte";
   $("#wImg").src = p.img; $("#wImg").alt = p.name;
-  $("#wPrize").textContent = `${p.emoji} ${p.name}`;
+  $("#wPrize").textContent = lost ? "Thank you for your participation 🎄" : `${p.emoji} ${p.name}`;
   $("#wDesc").textContent = p.desc + (donMode ? " Merci pour ton don de 5 € à GAME !" : "");
   $("#overlay").classList.add("show");
-  audio.fanfare(); confetti.burst(); santa();
+  if(lost){ santa(); }
+  else { audio.fanfare(); confetti.burst(); if(prizeId==="mystery") setTimeout(()=>confetti.burst(), 700); santa(); }
   renderLots(prizeId); renderHistory();
   setTimeout(()=>$("#nextBtn").focus(), 50);
 }
@@ -801,7 +831,7 @@ $("#saveAdmin").onclick = async ()=>{
   toast(`Paramètres enregistrés · ${state.members.length} adhérent${state.members.length>1?"s":""}`);
 };
 $("#resetBtn").onclick = async ()=>{
-  if(!await ask("Effacer tout le tirage ?", API ? "Tous les gagnants sont effacés et le stock revient au départ.\nUne copie est gardée dans un onglet « Archive » de ta feuille Google.\nLa liste des adhérents est conservée." : "Le stock revient à 100 lots et l'historique des gagnants est effacé.\nLa liste des adhérents est conservée.")) return;
+  if(!await ask("Effacer tout le tirage ?", API ? "Tous les gagnants sont effacés et le stock revient au départ.\nUne copie est gardée dans un onglet « Archive » de ta feuille Google.\nLa liste des adhérents est conservée." : "Le stock revient au départ et l'historique des gagnants est effacé.\nLa liste des adhérents est conservée.")) return;
   if(API){ const r = await safeApi("reset"); if(!r) return; applyRemote(r); save(); refreshUI(); dlg.close(); toast("Tirage effacé 🎄 (copie archivée)"); return; }
   const members=state.members, sound=state.sound, mus=state.music; const ch=state.codeHash; state=fresh(); state.members=members; state.sound=sound; state.music=mus; state.codeHash=ch; save();
   renderLots(); renderHistory(); buildSlices(); renderWheelImage(); dlg.close(); toast("Tirage réinitialisé 🎄");

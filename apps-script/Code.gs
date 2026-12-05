@@ -11,8 +11,13 @@ const PRIZES = [
   { id: 'tasse',    name: 'Tasse de Noël',     total: 48 },
   { id: 'bonnet',   name: 'Bonnet de Noël',    total: 10 },
   { id: 'sucettes', name: 'Lot de 4 sucettes', total: 30 },
-  { id: 'lindor',   name: '2 boules Lindor',   total: 12 }
+  { id: 'lindor',   name: '2 boules Lindor',   total: 12 },
+  { id: 'boite',    name: 'Boîte de biscuits de Noël', total: 2 },
+  { id: 'mystery',  name: 'Mystery Box',       total: 1 }
 ];
+const LOSE = { id: 'perdu', name: 'Merry Christmas — merci pour ta participation' };
+// Probabilités (adhérent / non-adhérent = don de 5 €). Le reste va aux « autres cadeaux », tirés selon le stock.
+const ODDS = { member: { mystery: 0.40, perdu: 0.10 }, guest: { mystery: 0.10, perdu: 0.70 } };
 const OPEN_AT = new Date('2026-12-11T15:30:00Z'); // vendredi 11/12/2026 16h30 (Paris)
 const HEAD = ['ID', 'Date', 'Heure', 'Participant', 'Statut', 'Don (€)', 'Lot', 'Lot ID', 'Horodatage'];
 
@@ -55,7 +60,19 @@ function hash_(code) {
 function isAdmin_(code) { return !!code && hash_(code) === ADMIN_HASH; }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+function ensureStock_() {
+  const s = sheet_('Stock');
+  PRIZES.forEach((p, i) => {
+    const r = i + 2;
+    if (String(s.getRange(r, 1).getValue()) !== p.id) {
+      s.getRange(r, 1, 1, 3).setValues([[p.id, p.name, p.total]]);
+      s.getRange(r, 4).setFormula('=COUNTIF(Gagnants!H:H,"' + p.id + '")');
+      s.getRange(r, 5).setFormula('=C' + r + '-D' + r);
+    }
+  });
+}
 function totals_() {
+  ensureStock_();
   const s = sheet_('Stock'), v = s.getRange(2, 1, PRIZES.length, 3).getValues(), t = {};
   PRIZES.forEach(p => t[p.id] = p.total);
   v.forEach(r => { if (t.hasOwnProperty(r[0])) t[r[0]] = Math.max(0, Number(r[2]) || 0); });
@@ -134,13 +151,27 @@ function spin_(b, admin) {
   const st = state_(false).stock;
   const total = PRIZES.reduce((a, p) => a + st[p.id], 0);
   if (total <= 0) return { ok: false, error: 'Tous les lots ont été distribués 🎄' };
-  let r = Math.floor(Math.random() * total), prize = PRIZES[0];
-  for (const p of PRIZES) { r -= st[p.id]; if (r < 0) { prize = p; break; } }
+  const prize = draw_(st, don);
   const now = new Date(), id = Utilities.getUuid().slice(0, 8);
   sheet_('Gagnants').appendRow([id, Utilities.formatDate(now, TZ, 'dd/MM/yyyy'), Utilities.formatDate(now, TZ, 'HH:mm:ss'),
     name, don ? 'Non-adhérent' : 'Adhérent', don ? 5 : 0, prize.name, prize.id, now.toISOString()]);
   const s = state_(admin); s.prize = prize.id; s.id = id; s.name = name; s.don = don;
   return s;
+}
+/** Tirage : catégorie (Mystery / perdu / autres cadeaux) selon le profil, puis lot selon le stock restant. */
+function draw_(st, guest) {
+  const o = guest ? ODDS.guest : ODDS.member;
+  const others = PRIZES.filter(p => p.id !== 'mystery' && st[p.id] > 0);
+  const othersLeft = others.reduce((a, p) => a + st[p.id], 0);
+  let wM = o.mystery, wL = o.perdu, wO = 1 - o.mystery - o.perdu;
+  if (!(st.mystery > 0)) { if (othersLeft > 0) wO += wM; else wL += wM; wM = 0; }
+  if (othersLeft <= 0) { if (wM > 0) wM += wO; else wL += wO; wO = 0; }
+  let r = Math.random() * (wM + wL + wO);
+  if ((r -= wM) < 0) return PRIZES.filter(p => p.id === 'mystery')[0];
+  if ((r -= wL) < 0) return LOSE;
+  let k = Math.floor(Math.random() * othersLeft);
+  for (const p of others) { k -= st[p.id]; if (k < 0) return p; }
+  return others[others.length - 1];
 }
 function undo_() {
   const g = sheet_('Gagnants'), n = g.getLastRow();
