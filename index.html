@@ -226,6 +226,18 @@ body:not(.api) .remote-only{display:none!important}
 .santa-walk.go{animation:walk 7s linear forwards}
 @keyframes walk{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(100vw)}}
 @media (prefers-reduced-motion:reduce){.santa-walk{display:none}}
+.roofwrap{position:relative;width:min(600px,92vw);margin-top:118px;display:flex;flex-direction:column;align-items:center}
+.roofwrap .countdown{margin-top:0;width:100%}
+.roofwrap .player{width:100%}
+.roofwrap .countdown[hidden] + .player{margin-top:0}
+.chimney{position:absolute;right:-26px;bottom:calc(100% - 14px);width:230px;padding:0;border:0;background:none;cursor:pointer;z-index:2;line-height:0;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.4));transition:transform .25s}
+.chimney img{width:100%;height:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 15%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 15%,#000 86%,transparent 100%)}
+.chimney:hover{transform:translateY(-3px) scale(1.03)}
+.chimney:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:12px}
+.chimney.bump{animation:bump .5s}
+@keyframes bump{30%{transform:translateY(-8px) scale(1.06)}}
+@media (max-width:680px){.roofwrap{margin-top:96px}.chimney{width:170px;right:-12px}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);z-index:70;background:#132c55;border:1px solid var(--line);
   padding:12px 18px;border-radius:14px;font-size:14px;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -295,6 +307,8 @@ body:not(.api) .remote-only{display:none!important}
         <button class="hub" id="spinBtn">TOURNER</button>
       </div>
 
+      <div class="roofwrap">
+      <button type="button" class="chimney" id="chimney" title="Ho ho ho !" aria-label="Père Noël sur le toit, cliquer pour l'entendre rire"><img src="assets/pere-noel-cheminee.gif" alt=""></button>
       <div class="countdown" id="countdown" aria-live="polite">
         <div class="cd-title">Ouverture du tirage dans</div>
         <div class="cd-grid">
@@ -317,6 +331,7 @@ body:not(.api) .remote-only{display:none!important}
         <button class="btn btn-ghost don-toggle admin-only" id="donBtn" type="button" aria-pressed="false" title="Cocher si la personne n'est pas adhérente et fait un don de 5 €">💶 Non-adhérent · 5 €</button>
         <button class="btn btn-ghost admin-only" id="randomBtn" title="Tirer un adhérent au hasard dans la liste">🎲 Au hasard</button>
         <button class="btn btn-gold" id="spinBtn2">Tourner la roue</button>
+      </div>
       </div>
       <p class="hint"><span class="admin-only">Coche <b>💶 Non-adhérent</b> si la personne fait un don de 5 €. </span>Tape ton nom et prénom puis <kbd>Entrée</kbd> pour lancer · <kbd>⛶</kbd> pour projeter en plein écran.</p>
     </section>
@@ -904,6 +919,7 @@ function santa(){
   el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
   setTimeout(()=>audio.hohoho(), 450);
 }
+$("#chimney").onclick = ()=>{ audio.unlock(); audio.hohoho(); const c=$("#chimney"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); };
 /* ================== Neige ================== */
 (()=>{
   const c=$("#snow"), x=c.getContext("2d"); let W,H,flakes=[];
